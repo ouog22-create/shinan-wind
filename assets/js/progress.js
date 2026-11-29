@@ -7,3 +7,6 @@ export const periodText=x=>x.startDate?(x.endDate?fmtMonth(x.startDate)+'–'+fm
 export const compareProgress=(a,b)=>String(a.startDate||a.sortKey||'9999-99').localeCompare(String(b.startDate||b.sortKey||'9999-99'))||(a.order??999)-(b.order??999);
 export const progressSettings=()=>doc(db,'settings','originalProgress');
 export async function originalProgress(){const snap=await getDoc(progressSettings());const overrides=snap.exists()?snap.data():{};return defaults.filter(x=>overrides[x.originalKey]!==false).map(x=>{const o=overrides[x.originalKey]||{};const base=o.date&&!o.startDate?{...x,startDate:'',endDate:''}:x;return {...base,...o};});}
+/** progress 컬렉션에 복사돼 있는 기본 항목(초기 데이터)을 뺀다. 기본 항목은 settings/originalProgress로만 관리한다.
+ * 기본 문구·수정된 문구 어느 쪽과 같아도 사본으로 본다(삭제·미노출한 기본 항목이 사본으로 다시 나타나지 않게). */
+export function withoutOriginalCopies(records,originals=[]){const own=new Set([...defaults,...originals].map(x=>String(x.text||'').trim()));return records.filter(r=>!own.has(String(r.text||'').trim()));}

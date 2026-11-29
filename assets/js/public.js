@@ -1,4 +1,4 @@
-import {originalProgress,periodText,compareProgress} from './progress.js?v=c9e8bb44a10a';
+import {originalProgress,periodText,compareProgress,withoutOriginalCopies} from './progress.js?v=1acab9aae936';
 import {originalCertificates,formatCertificateDate} from './certificates.js';
 import {renderNewsBody} from './news-body.js?v=2fdadfaca90e';
 // 관리자 저장 데이터를 공개 화면에 반영한다.
@@ -72,7 +72,7 @@ async function certificates(){
 async function progress(){
   const timeline=document.querySelector('.tl2');if(!timeline)return;
   const [originals,snapshot]=await Promise.all([originalProgress(),getDocs(query(collection(db,'progress'),where('published','==',true)))]);
-  const seen=new Set(),entries=[...originals,...rows(snapshot)].filter(x=>{if(!x.published||seen.has(x.text))return false;seen.add(x.text);return true;}).sort(compareProgress);
+  const seen=new Set(),entries=[...originals,...withoutOriginalCopies(rows(snapshot),originals)].filter(x=>{if(!x.published||seen.has(x.text))return false;seen.add(x.text);return true;}).sort(compareProgress);
   const images=[...timeline.querySelectorAll('.tl2-img')].map(x=>x.cloneNode(true));
   timeline.querySelectorAll('.tl2-group').forEach(x=>x.remove());
   for(let i=0;i<entries.length;i+=4){const group=el('div','tl2-group'+(i%8?' is-flip':'')),list=el('ol','steps');list.start=i+1;

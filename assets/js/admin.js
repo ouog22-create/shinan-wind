@@ -1,4 +1,4 @@
-import {originalProgress,progressSettings,periodText,compareProgress} from './progress.js?v=c9e8bb44a10a';
+import {originalProgress,progressSettings,periodText,compareProgress,withoutOriginalCopies} from './progress.js?v=1acab9aae936';
 import {originalCertificates,originalSettings,formatCertificateDate} from './certificates.js';
 import {sanitizeNewsHtml,legacyNewsHtml} from './news-body.js?v=2fdadfaca90e';
 import {node,safeImage} from './ui.js';
@@ -108,7 +108,7 @@ async function refresh(){
   const originals=selected==='certificates'?await originalCertificates():selected==='progress'?await originalProgress():[];
   if(token!==epoch||!auth.currentUser)return;
   records=snap.docs.map(d=>({id:d.id,...d.data()}));
-  if(selected==='progress'){const own=new Set(originals.map(o=>o.text));records=records.filter(r=>!own.has(r.text));}
+  if(selected==='progress')records=withoutOriginalCopies(records,originals);
   records.unshift(...originals);
   records.sort(selected==='admins'?(a,b)=>(a.role==='master'?0:1)-(b.role==='master'?0:1)||(a.createdAt?.seconds||0)-(b.createdAt?.seconds||0)
     :selected==='certificates'?(a,b)=>a.order-b.order
@@ -248,6 +248,32 @@ function dateField(name,label,kind,value='',required=true){
   wrap.append(input,open,picker);form.append(l,wrap);return input;
 }
 function options(select,list,value){for(const [v,t] of list){const op=node('option',t);op.value=v;select.append(op);}select.value=value;}
+/* 툴바 아이콘(Lucide, ISC 라이선스). 고정 문자열만 쓴다. */
+const ICONS={
+  heading:'<path d="M6 12h12"/><path d="M6 20V4"/><path d="M18 20V4"/>',
+  bold:'<path d="M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8"/>',
+  italic:'<line x1="19" x2="10" y1="4" y2="4"/><line x1="14" x2="5" y1="20" y2="20"/><line x1="15" x2="9" y1="4" y2="20"/>',
+  underline:'<path d="M6 4v6a6 6 0 0 0 12 0V4"/><line x1="4" x2="20" y1="20" y2="20"/>',
+  insertUnorderedList:'<path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/>',
+  insertOrderedList:'<path d="M10 12h11"/><path d="M10 18h11"/><path d="M10 6h11"/><path d="M4 10h2"/><path d="M4 6h1v4"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/>',
+  quote:'<path d="M17 6H3"/><path d="M21 12H8"/><path d="M21 18H8"/><path d="M3 12v6"/>',
+  link:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+  unlink:'<path d="m18.84 12.25 1.72-1.71h-.02a5.004 5.004 0 0 0-.12-7.07 5.006 5.006 0 0 0-6.95 0l-1.72 1.71"/><path d="m5.17 11.75-1.71 1.71a5.004 5.004 0 0 0 .12 7.07 5.006 5.006 0 0 0 6.95 0l1.71-1.71"/><line x1="8" x2="8" y1="2" y2="5"/><line x1="2" x2="5" y1="8" y2="8"/><line x1="16" x2="16" y1="19" y2="22"/><line x1="19" x2="22" y1="16" y2="16"/>',
+  image:'<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+  removeFormat:'<path d="M4 7V4h16v3"/><path d="M5 20h6"/><path d="M13 4 8 20"/><path d="m15 15 5 5"/><path d="m20 15-5 5"/>',
+  undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
+  redo:'<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/>',
+  maximize:'<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/>',
+  minimize:'<polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" x2="21" y1="10" y2="3"/><line x1="3" x2="10" y1="21" y2="14"/>',
+  spinner:'<path d="M21 12a9 9 0 1 1-6.219-8.56"/>'
+};
+function svgIcon(name){const t=document.createElement('template');t.innerHTML='<svg class="ico" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+ICONS[name]+'</svg>';return t.content.firstChild;}
+/* ---------- 팝업 크게 보기(확대/축소). 선택은 이 브라우저에 기억한다. ---------- */
+const sizeButton=document.getElementById('editor-size');
+function setWide(on){editorDialog.classList.toggle('is-wide',on);sizeButton.setAttribute('aria-pressed',String(on));const t=on?'원래 크기로':'크게 보기';sizeButton.setAttribute('aria-label',t);sizeButton.title=t;sizeButton.replaceChildren(svgIcon(on?'minimize':'maximize'));try{localStorage.setItem('adminEditorWide',on?'1':'0');}catch{}}
+let wideSaved=false;try{wideSaved=localStorage.getItem('adminEditorWide')==='1';}catch{}
+setWide(wideSaved);
+sizeButton.addEventListener('click',()=>setWide(!editorDialog.classList.contains('is-wide')));
 /* ---------- 뉴스 본문 에디터 ----------
  * contenteditable + 서식 버튼. 저장 시 HTML(bodyFormat 'html')로 정리해 저장한다.
  * 본문 이미지는 WebP로 변환해 Storage news/ 폴더에 올리고, 저장하지 않고 닫으면 지운다. */
@@ -291,7 +317,7 @@ function newsEditor(record){
   const stateful={bold:1,italic:1,underline:1,insertUnorderedList:1,insertOrderedList:1};
   const buttons=[];
   for(const [text,cmd,run,key] of tools){
-    const b=node('button',text,'rte-btn');b.type='button';b.dataset.cmd=cmd;b.tabIndex=buttons.length?-1:0;if(key)b.title=text+' ('+key+')';
+    const b=node('button',undefined,'rte-btn');b.type='button';b.dataset.cmd=cmd;b.tabIndex=buttons.length?-1:0;b.setAttribute('aria-label',text);b.title=key?text+' ('+key+')':text;b.append(svgIcon(ICONS[cmd]?cmd:'heading'));
     if(stateful[cmd]||cmd==='heading'||cmd==='quote')b.setAttribute('aria-pressed','false');
     // 버튼을 눌러도 본문 선택 영역이 풀리지 않게 한다.
     b.addEventListener('mousedown',e=>e.preventDefault());
@@ -326,7 +352,7 @@ function newsEditor(record){
   });
   area.addEventListener('drop',e=>{const image=[...(e.dataTransfer?.files||[])].find(f=>f.type.startsWith('image/'));if(!image)return;e.preventDefault();const pos=document.caretRangeFromPoint?.(e.clientX,e.clientY);savedRange=pos||null;insertImage(image);});
   async function insertImage(f){
-    const imageButton=buttons.find(b=>b.dataset.cmd==='image');imageButton.disabled=true;imageButton.textContent='업로드 중…';
+    const imageButton=buttons.find(b=>b.dataset.cmd==='image');imageButton.disabled=true;imageButton.classList.add('is-busy');imageButton.replaceChildren(svgIcon('spinner'));imageButton.setAttribute('aria-label','이미지 업로드 중');
     try{
       const blob=await convertImage(f);
       const target=ref(storage,'news/'+crypto.randomUUID()+'.webp');
@@ -337,7 +363,7 @@ function newsEditor(record){
       exec('insertHTML','<img src="'+url.replace(/"/g,'&quot;')+'" alt=""><br>');
       message('이미지를 넣었습니다.');
     }catch(e){failure(e);}
-    finally{imageButton.disabled=false;imageButton.textContent='이미지';file.value='';savedRange=null;}
+    finally{imageButton.disabled=false;imageButton.classList.remove('is-busy');imageButton.replaceChildren(svgIcon('image'));imageButton.setAttribute('aria-label','이미지');file.value='';savedRange=null;}
   }
   file.addEventListener('change',()=>{if(file.files[0])insertImage(file.files[0]);});
   const guide=node('p','이미지: JPG, PNG, WebP · 원본 20MB 이하. 긴 변 최대 1600px, 1MB 미만의 WebP로 변환해 올립니다. 붙여넣기·끌어 놓기로도 넣을 수 있습니다.','note');guide.id='body-guide';area.setAttribute('aria-describedby',guide.id);area.dataset.desc=guide.id;
