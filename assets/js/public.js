@@ -1,4 +1,4 @@
-import {originalProgress} from './progress.js';
+import {originalProgress,periodText,compareProgress} from './progress.js?v=c9e8bb44a10a';
 import {originalCertificates,formatCertificateDate} from './certificates.js';
 import {renderNewsBody} from './news-body.js';
 // 관리자 저장 데이터를 공개 화면에 반영한다.
@@ -72,11 +72,11 @@ async function certificates(){
 async function progress(){
   const timeline=document.querySelector('.tl2');if(!timeline)return;
   const [originals,snapshot]=await Promise.all([originalProgress(),getDocs(query(collection(db,'progress'),where('published','==',true)))]);
-  const seen=new Set(),entries=[...originals,...rows(snapshot)].filter(x=>{const key=x.date+'|'+x.text;if(!x.published||seen.has(key))return false;seen.add(key);return true;}).sort((a,b)=>(a.order??999)-(b.order??999)||(a.sortKey||'').localeCompare(b.sortKey||''));
+  const seen=new Set(),entries=[...originals,...rows(snapshot)].filter(x=>{if(!x.published||seen.has(x.text))return false;seen.add(x.text);return true;}).sort(compareProgress);
   const images=[...timeline.querySelectorAll('.tl2-img')].map(x=>x.cloneNode(true));
   timeline.querySelectorAll('.tl2-group').forEach(x=>x.remove());
   for(let i=0;i<entries.length;i+=4){const group=el('div','tl2-group'+(i%8?' is-flip':'')),list=el('ol','steps');list.start=i+1;
-    for(const x of entries.slice(i,i+4)){const item=el('li','step'+(x.type==='plan'?' is-plan':''));item.append(el('time',null,x.date),el('p',null,x.text),el('span','progress-state',x.type==='plan'?'미완료':'완료'));list.append(item);}
+    for(const x of entries.slice(i,i+4)){const item=el('li','step'+(x.type==='plan'?' is-plan':''));item.append(el('time',null,periodText(x)),el('p',null,x.text),el('span','progress-state',x.type==='plan'?'미완료':'완료'));list.append(item);}
     group.append(list);if(images[i/4%images.length])group.append(images[i/4%images.length].cloneNode(true));timeline.append(group);
   }
   if(!entries.length)timeline.append(el('p','empty','등록된 사업 추진 현황이 없습니다.'));

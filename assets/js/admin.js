@@ -1,4 +1,4 @@
-import {originalProgress,progressSettings} from './progress.js';
+import {originalProgress,progressSettings,periodText,compareProgress} from './progress.js?v=c9e8bb44a10a';
 import {originalCertificates,originalSettings,formatCertificateDate} from './certificates.js';
 import {renderNewsBody} from './news-body.js';
 import {node,safeImage} from './ui.js';
@@ -108,11 +108,11 @@ async function refresh(){
   const originals=selected==='certificates'?await originalCertificates():selected==='progress'?await originalProgress():[];
   if(token!==epoch||!auth.currentUser)return;
   records=snap.docs.map(d=>({id:d.id,...d.data()}));
-  if(selected==='progress'){const own=new Set(originals.map(o=>o.date+'|'+o.text));records=records.filter(r=>!own.has(r.date+'|'+r.text));}
+  if(selected==='progress'){const own=new Set(originals.map(o=>o.text));records=records.filter(r=>!own.has(r.text));}
   records.unshift(...originals);
   records.sort(selected==='admins'?(a,b)=>(a.role==='master'?0:1)-(b.role==='master'?0:1)||(a.createdAt?.seconds||0)-(b.createdAt?.seconds||0)
     :selected==='certificates'?(a,b)=>a.order-b.order
-    :selected==='progress'?(a,b)=>(a.order??999)-(b.order??999)||(a.sortKey||'').localeCompare(b.sortKey||'')
+    :selected==='progress'?compareProgress
     :(a,b)=>(b.publishedAt?.seconds||0)-(a.publishedAt?.seconds||0));
   const newButton=document.getElementById('new-record');
   newButton.textContent=newLabels[selected];
@@ -124,12 +124,28 @@ const sameRecord=(a,b)=>!!a&&!!b&&(a.originalKey||a.id)===(b.originalKey||b.id);
 const label=x=>x.title||x.text||x.stage||x.email||'';
 const dateText=t=>t?.toDate?.().toLocaleDateString('ko-KR')||'';
 function badge(text,cls){return node('span',text,'badge '+cls);}
-function liveBadge(x){return badge(x.published?'게시 중':'비게시',x.published?'is-live':'is-off');}
+const rowKey=x=>x.originalKey||x.id;
+const settingsRef=()=>tab==='progress'?progressSettings():originalSettings();
+/** 목록 안 토글(스위치). onToggle(다음값)이 true를 돌려주면 저장 성공으로 보고 포커스를 되돌린다. */
+function switchEl({checked,on,off,label,kind,key,cls='',onToggle}){
+  const b=node('button',undefined,'switch '+cls);b.type='button';b.setAttribute('role','switch');b.setAttribute('aria-checked',String(checked));b.setAttribute('aria-label',label);b.dataset.toggle=kind;b.dataset.row=key;
+  b.append(node('span',undefined,'track'),node('span',checked?on:off,'switch-text'));
+  b.addEventListener('click',async()=>{if(await onToggle(!checked))document.querySelector('[data-toggle="'+kind+'"][data-row="'+CSS.escape(key)+'"]')?.focus();});
+  return b;
+}
+function publishToggle(x){
+  return switchEl({checked:!!x.published,on:'노출',off:'미노출',kind:'live',key:rowKey(x),label:'"'+label(x)+'" 노출 여부',
+    onToggle:next=>mutate(async()=>{if(x.originalKey)await setDoc(settingsRef(),{[x.originalKey]:{...x,published:next}},{merge:true});else await setDoc(doc(db,tab,x.id),{published:next},{merge:true});},next?'노출로 변경했습니다.':'미노출로 변경했습니다.')});
+}
+function typeToggle(x){
+  return switchEl({checked:x.type!=='plan',on:'완료',off:'미완료',kind:'type',key:rowKey(x),cls:'is-type',label:'"'+label(x)+'" 완료 여부',
+    onToggle:next=>mutate(()=>x.originalKey?setDoc(progressSettings(),{[x.originalKey]:{...x,type:next?'done':'plan'}},{merge:true}):setDoc(doc(db,'progress',x.id),{type:next?'done':'plan'},{merge:true}),next?'완료로 변경했습니다.':'미완료로 변경했습니다.')});
+}
 /** 탭별 표 열 정의: [머리글, 셀 내용(x,i,전체), 클래스] */
 const columns={
-  news:[['번호',(x,i,all)=>String(all.length-i),'col-num'],['제목',x=>x.title,'col-title'],['게시일',x=>dateText(x.publishedAt),'col-date'],['상태',liveBadge,'col-state']],
-  certificates:[['순서',x=>String(x.order??''),'col-num'],['인증서명',x=>x.title,'col-title'],['인증 연월',x=>formatCertificateDate(x.certifiedAt)||'날짜 미입력','col-date'],['상태',liveBadge,'col-state']],
-  progress:[['표시 날짜',x=>x.date,'col-date'],['내용',x=>x.text,'col-title'],['구분',x=>badge(x.type==='plan'?'미완료':'완료',x.type==='plan'?'is-plan':'is-done'),'col-state'],['상태',liveBadge,'col-state']],
+  news:[['번호',(x,i,all)=>String(all.length-i),'col-num'],['제목',x=>x.title,'col-title'],['게시일',x=>dateText(x.publishedAt),'col-date'],['노출',publishToggle,'col-state']],
+  certificates:[['순서',x=>String(x.order??''),'col-num'],['인증서명',x=>x.title,'col-title'],['인증 연월',x=>formatCertificateDate(x.certifiedAt)||'날짜 미입력','col-date'],['노출',publishToggle,'col-state']],
+  progress:[['기간',x=>periodText(x),'col-date'],['내용',x=>x.text,'col-title'],['구분',typeToggle,'col-state'],['노출',publishToggle,'col-state']],
   admins:[['이메일',x=>{const s=node('span',x.email);if(x.id===me?.uid)s.append(node('span',' (본인)','note-inline'));return s;},'col-title'],['이름',x=>x.name||'-','col-name'],['권한',x=>badge(roleNames[x.role]||'일반',x.role==='master'?'is-master':'is-general'),'col-state'],['등록일',x=>dateText(x.createdAt),'col-date']]
 };
 function actionButton(text,cls,handler){const b=node('button',text,'btn btn-sm '+cls);b.type='button';b.addEventListener('click',handler);return b;}
@@ -142,9 +158,6 @@ function rowActions(x){
     }));
     return actions;
   }
-  const settingsRef=()=>tab==='progress'?progressSettings():originalSettings();
-  actions.push(actionButton(x.published?'비게시로 전환':'게시','btn-line',()=>mutate(async()=>{if(x.originalKey)await setDoc(settingsRef(),{[x.originalKey]:{...x,published:!x.published}},{merge:true});else await setDoc(doc(db,tab,x.id),{published:!x.published},{merge:true});})));
-  if(tab==='progress')actions.push(actionButton(x.type==='plan'?'완료로 변경':'미완료로 변경','btn-line',()=>mutate(()=>x.originalKey?setDoc(progressSettings(),{[x.originalKey]:{...x,type:x.type==='plan'?'done':'plan'}},{merge:true}):setDoc(doc(db,'progress',x.id),{type:x.type==='plan'?'done':'plan'},{merge:true}))));
   actions.push(actionButton('삭제','btn-danger',async()=>{
     if(!await askConfirm('이 항목을 삭제할까요?','"'+label(x)+'" 항목이 삭제되며 되돌릴 수 없습니다.'+(x.imageUrl?' 연결된 이미지 파일도 함께 삭제됩니다.':''),'삭제',true))return;
     mutate(async()=>{if(x.originalKey)await setDoc(settingsRef(),{[x.originalKey]:false},{merge:true});else await deleteDoc(doc(db,tab,x.id));if(x.imageUrl){try{await deleteObject(ref(storage,x.imageUrl));}catch(e){message('문서는 삭제됐습니다. 이미지 파일 정리가 필요합니다.',true);}}});
@@ -192,7 +205,7 @@ form.addEventListener('input',e=>{dirty=true;clearError(e.target);});
 
 function clearError(el){if(!el||!el.id)return;document.getElementById(el.id+'-error')?.remove();if(el.getAttribute('aria-invalid')){el.removeAttribute('aria-invalid');if(el.dataset.desc)el.setAttribute('aria-describedby',el.dataset.desc);else el.removeAttribute('aria-describedby');}}
 function showError(el,text){const p=node('p',text,'field-error');p.id=el.id+'-error';el.dataset.desc=el.getAttribute('aria-describedby')||'';el.setAttribute('aria-invalid','true');el.setAttribute('aria-describedby',((el.dataset.desc?el.dataset.desc+' ':'')+p.id));el.after(p);}
-function validateForm(){let first=null;for(const el of form.elements){if(!el.id||el.type==='submit'||el.type==='button')continue;clearError(el);if(!el.validity.valid){showError(el,el.validity.valueMissing?'필수 입력 항목입니다.':el.validity.tooLong?el.maxLength+'자 이내로 입력해 주세요.':el.validity.tooShort?el.minLength+'자 이상 입력해 주세요.':'입력 형식을 확인해 주세요.');first??=el;}}if(first){first.focus();message('입력 내용을 확인해 주세요.',true);return false;}return true;}
+function validateForm(){let first=null;const sd=form.elements.startDate,ed=form.elements.endDate;if(sd&&ed)ed.setCustomValidity(ed.value&&sd.value&&ed.value<sd.value?'range':'');for(const el of form.elements){if(!el.id||el.type==='submit'||el.type==='button')continue;clearError(el);if(!el.validity.valid){showError(el,el.validity.customError?'종료일은 시작일과 같거나 이후여야 합니다.':el.validity.valueMissing?'필수 입력 항목입니다.':el.validity.tooLong?el.maxLength+'자 이내로 입력해 주세요.':el.validity.tooShort?el.minLength+'자 이상 입력해 주세요.':'입력 형식을 확인해 주세요.');first??=el;}}if(first){first.focus();message('입력 내용을 확인해 주세요.',true);return false;}return true;}
 function field(name,label,type='text',value='',required=true,max){const l=node('label',label);l.htmlFor=name;if(type!=='checkbox'){const mark=node('span',required?' *':' (선택)',required?'req':'opt');if(required)mark.setAttribute('aria-hidden','true');l.append(mark);}let el=node(type==='textarea'?'textarea':type==='select'?'select':'input');el.id=el.name=name;if(!['textarea','select'].includes(type))el.type=type;if(type==='checkbox')el.checked=!!value;else el.value=value??'';el.required=required;if(max)el.maxLength=max;form.append(l,el);return el;}
 function options(select,list,value){for(const [v,t] of list){const op=node('option',t);op.value=v;select.append(op);}select.value=value;}
 function newsEditor(record) {
@@ -265,11 +278,11 @@ function edit(x){
   if(tab==='admins')adminEditor(x);
   if(tab==='news'){field('title','제목','text',x?.title,true,200);field('summary','목록 요약','textarea',x?.summary,true,300);newsEditor(x);const dt=x?.publishedAt?.toDate?.()||new Date();const local=new Date(dt.getTime()-dt.getTimezoneOffset()*60000).toISOString().slice(0,16);field('publishedAt','게시일','datetime-local',local);}
   if(tab==='certificates'){field('certifiedAt','인증 연월','month',x?.certifiedAt?.slice(0,7));field('title','인증서명','text',x?.title,true,200);field('order','표시 순서','number',x?.order??records.length).step='1';}
-  if(['news','certificates'].includes(tab)){const file=field('image',tab==='news'?'대표 이미지':'이미지 파일','file','',false);file.accept='image/jpeg,image/png,image/webp';const guide=node('p',(tab==='news'?'권장 크기 1600 × 900px (16:9). ':'')+'JPG, PNG, WebP · 원본 20MB 이하. 저장 시 긴 변 최대 1600px, 1MB 미만의 WebP로 변환합니다.','note');guide.id='image-guide';file.setAttribute('aria-describedby',guide.id);form.append(guide);field('imageAlt','이미지 설명','text',x?.imageAlt,false,300);const prev=node('div',undefined,'img-preview');prev.setAttribute('aria-live','polite');let objectUrl=null;const show=(src,alt)=>{prev.replaceChildren();if(!src)return;const im=node('img');im.src=src;im.alt=alt;im.addEventListener('error',()=>{prev.replaceChildren(node('p','이미지를 불러올 수 없습니다.','note'));});prev.append(im);};
+  if(tab==='news'){const file=field('image','대표 이미지','file','',false);file.accept='image/jpeg,image/png,image/webp';const guide=node('p','권장 크기 1600 × 900px (16:9). '+'JPG, PNG, WebP · 원본 20MB 이하. 저장 시 긴 변 최대 1600px, 1MB 미만의 WebP로 변환합니다.','note');guide.id='image-guide';file.setAttribute('aria-describedby',guide.id);form.append(guide);field('imageAlt','이미지 설명','text',x?.imageAlt,false,300);const prev=node('div',undefined,'img-preview');prev.setAttribute('aria-live','polite');let objectUrl=null;const show=(src,alt)=>{prev.replaceChildren();if(!src)return;const im=node('img');im.src=src;im.alt=alt;im.addEventListener('error',()=>{prev.replaceChildren(node('p','이미지를 불러올 수 없습니다.','note'));});prev.append(im);};
     if(x?.imageUrl){show(safeImage(x.imageUrl),'현재 등록된 이미지');const a=node('a','현재 이미지 새 창에서 보기','note');a.href=safeImage(x.imageUrl);a.target='_blank';a.rel='noopener noreferrer';prev.append(a);}
     file.addEventListener('change',()=>{if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=file.files[0]?URL.createObjectURL(file.files[0]):null;if(objectUrl)show(objectUrl,'선택한 이미지 미리보기');else if(x?.imageUrl)show(safeImage(x.imageUrl),'현재 등록된 이미지');else prev.replaceChildren();});
     form.append(prev);}
-  if(tab==='progress'){field('date','표시 날짜','text',x?.date,true,50).placeholder='예: 2026.01 / 2026.10~ / 2026.10~2028.09';field('sortKey','정렬 날짜 (YYYY-MM)','month',x?.sortKey);field('text','내용','textarea',x?.text);options(field('type','구분','select'),[['plan','미완료'],['done','완료']],x?.type||'done');}
+  if(tab==='progress'){field('startDate','시작일','month',x?.startDate||x?.sortKey||'');field('endDate','종료일','month',x?.endDate||'',false);form.append(node('p','종료일을 비워 두면 시작일만 표시됩니다. 목록은 시작일 순서로 정렬됩니다.','note'));field('text','내용','textarea',x?.text);options(field('type','구분','select'),[['plan','미완료'],['done','완료']],x?.type||'done');}
   else if(tab!=='admins')field('published','공개 사이트에 게시','checkbox',x?.published??false,false);
   const actions=node('div',undefined,'form-actions');const save=node('button',tab==='admins'&&!x?'관리자 추가':'저장','btn btn-primary');save.type='submit';actions.append(save);
   if(tab!=='admins'&&!x?.published){const pub=node('button','저장 후 게시','btn btn-line');pub.type='button';pub.addEventListener('click',()=>{form.elements.published.checked=true;form.requestSubmit();});actions.append(pub);}
@@ -299,7 +312,7 @@ async function saveAdmin(previous,values){
 form.addEventListener('submit',async e=>{e.preventDefault();if(!validateForm())return;const selected=tab,previous=editing,values=new FormData(form);
   const ok=await mutate(async()=>{
     if(selected==='admins')return saveAdmin(previous,values);
-    const data={};let uploaded=null;for(const key of selected==='news'?['title','summary','body']:selected==='certificates'?['title','certifiedAt']:['date','sortKey','text','type'])data[key]=String(values.get(key)||'').trim();data.published=values.has('published');if(selected==='news'){data.bodyFormat=form.elements.body.dataset.format;data.publishedAt=Timestamp.fromDate(new Date(values.get('publishedAt')));}if(selected==='certificates'){data.order=Number(values.get('order'));data.dateExample=false;}if(selected==='progress'&&previous?.order!=null)data.order=previous.order;if(['news','certificates'].includes(selected)){data.imageUrl=previous?.imageUrl||'';data.imageAlt=String(values.get('imageAlt')||'').trim();const file=values.get('image');if(file?.size){if(!data.imageAlt)throw Error('이미지 설명을 입력해 주세요.');const blob=await convertImage(file);uploaded=ref(storage,selected+'/'+crypto.randomUUID()+'.webp');await uploadBytes(uploaded,blob,{contentType:'image/webp'});data.imageUrl=await getDownloadURL(uploaded);}}try{if(selected==='settings')await setDoc(doc(db,'settings','progress'),data);else if(previous?.originalKey)await setDoc(selected==='progress'?progressSettings():originalSettings(),{[previous.originalKey]:data},{merge:true});else if(previous)await setDoc(doc(db,selected,previous.id),data);else await addDoc(collection(db,selected),data);}catch(error){if(uploaded)await deleteObject(uploaded).catch(()=>{});throw error;}if(uploaded&&previous?.imageUrl)await deleteObject(ref(storage,previous.imageUrl)).catch(()=>{});
+    const data={};let uploaded=null;for(const key of selected==='news'?['title','summary','body']:selected==='certificates'?['title','certifiedAt']:['startDate','endDate','text','type'])data[key]=String(values.get(key)||'').trim();data.published=values.has('published');if(selected==='news'){data.bodyFormat=form.elements.body.dataset.format;data.publishedAt=Timestamp.fromDate(new Date(values.get('publishedAt')));}if(selected==='certificates'){data.order=Number(values.get('order'));data.dateExample=false;}if(selected==='progress'){data.date=periodText(data);data.sortKey=data.startDate;if(previous?.order!=null)data.order=previous.order;}if(selected==='certificates'){data.imageUrl=previous?.imageUrl||'';data.imageAlt=previous?.imageAlt||'';}if(selected==='news'){data.imageUrl=previous?.imageUrl||'';data.imageAlt=String(values.get('imageAlt')||'').trim();const file=values.get('image');if(file?.size){if(!data.imageAlt)throw Error('이미지 설명을 입력해 주세요.');const blob=await convertImage(file);uploaded=ref(storage,selected+'/'+crypto.randomUUID()+'.webp');await uploadBytes(uploaded,blob,{contentType:'image/webp'});data.imageUrl=await getDownloadURL(uploaded);}}try{if(previous?.originalKey)await setDoc(selected==='progress'?progressSettings():originalSettings(),{[previous.originalKey]:data},{merge:true});else if(previous)await setDoc(doc(db,selected,previous.id),data);else await addDoc(collection(db,selected),data);}catch(error){if(uploaded)await deleteObject(uploaded).catch(()=>{});throw error;}if(uploaded&&previous?.imageUrl)await deleteObject(ref(storage,previous.imageUrl)).catch(()=>{});
   },selected==='admins'?(previous?'관리자 정보를 저장했습니다.':'관리자를 추가했습니다.'):undefined);
   if(ok)closeEditor(true);
 });

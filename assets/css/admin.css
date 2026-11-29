@@ -91,3 +91,14 @@ input[readonly]{background:var(--surface);color:var(--muted)}select:disabled{bac
   .editor-dialog .form-actions{bottom:-1.25rem;margin:1.5rem -1.25rem -1.25rem;padding:.85rem 1.25rem}
 }
 
+
+/* 목록 안 토글 */
+.switch{display:inline-flex;align-items:center;gap:.6rem;border:0;background:none;padding:.35rem 0;cursor:pointer;font-weight:600;color:var(--ink);white-space:nowrap}
+.switch .track{position:relative;flex:none;width:2.625rem;height:1.5rem;border-radius:99rem;background:#8f8a8b;transition:background .16s}
+.switch .track::after{content:"";position:absolute;top:.1875rem;left:.1875rem;width:1.125rem;height:1.125rem;border-radius:50%;background:#fff;transition:transform .16s}
+.switch[aria-checked=true] .track{background:var(--ok)}.switch[aria-checked=true] .track::after{transform:translateX(1.125rem)}
+.switch[aria-checked=true] .switch-text{color:var(--ok)}
+.switch.is-type .track{background:var(--primary)}.switch.is-type .switch-text{color:var(--primary)}
+.switch.is-type[aria-checked=true] .track{background:var(--ink)}.switch.is-type[aria-checked=true] .switch-text{color:var(--ink)}
+.switch:disabled{opacity:.55;cursor:not-allowed}
+@media(prefers-reduced-motion:reduce){.switch .track,.switch .track::after{transition:none}}
