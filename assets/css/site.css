@@ -170,7 +170,9 @@ h1[tabindex="-1"]:focus{outline:none}
 .tl2{position:relative;margin-top:5rem}
 .tl2-track{position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--line)}
 .tl2-fill{position:absolute;left:0;top:0;width:100%;height:var(--p,100%);background:var(--primary)}
-.tl2-dot{position:absolute;left:50%;top:var(--p,100%);width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--primary);box-shadow:0 0 0 8px rgba(220,20,60,.16)}
+.tl2-dot{position:absolute;left:50%;top:var(--p,100%);width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--primary);box-shadow:0 0 0 8px rgba(220,20,60,.16);animation:tl2-glow 1.4s ease-out infinite}
+@keyframes tl2-glow{0%{box-shadow:0 0 0 0 rgba(220,20,60,.45)}70%{box-shadow:0 0 0 16px rgba(220,20,60,0)}100%{box-shadow:0 0 0 16px rgba(220,20,60,0)}}
+@media(prefers-reduced-motion:reduce){.tl2-dot{animation:none}}
 .tl2-group{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:8rem;align-items:center;padding-block:4.5rem}
 .tl2-group.is-flip .steps{order:2}
 .steps{display:grid;gap:3.25rem}
