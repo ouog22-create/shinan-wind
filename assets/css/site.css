@@ -69,6 +69,8 @@ h1[tabindex="-1"]:focus{outline:none}
 .m-statement .ch.on{color:var(--ink)}
 .m-statement .ch.hl.on{color:var(--primary)}
 .m-statement .hl-group{white-space:nowrap}
+.m-statement .br{display:none}
+@media (max-width:767px){.m-statement .br{display:block}}
 .m-stage{position:relative;transition:transform .8s var(--ease)}
 .m-summary.is-done .m-stage{transform:translateY(calc(var(--reveal-h,0px) / -2))}
 .m-reveal{position:absolute;left:0;right:0;top:100%;opacity:0;transform:translateY(2.5rem);transition:opacity .8s var(--ease) .12s,transform .8s var(--ease) .12s,visibility 0s .9s;visibility:hidden}
@@ -161,8 +163,8 @@ h1[tabindex="-1"]:focus{outline:none}
 .permits b{font-size:1.0625rem;line-height:1.45;letter-spacing:-.02em}
 .permits span{font-size:.875rem;color:var(--muted)}
 .certs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.5rem}
-.cert{display:grid;align-content:space-between;gap:2.5rem;min-height:12rem;padding:1.75rem 1.5rem;border-radius:var(--card-r);background:var(--surface)}
-.cert .icon{width:2rem;height:2rem;color:var(--primary);stroke-width:1.5}
+.cert{display:grid;grid-template-rows:auto 1fr auto;align-items:start;gap:0;min-height:12rem;padding:1.75rem 1.5rem;border-radius:var(--card-r);background:var(--surface)}
+.cert .icon{width:2rem;height:2rem;color:var(--primary);stroke-width:1.5;margin-bottom:1rem}
 .cert b{font-size:1.125rem;line-height:1.45;letter-spacing:-.02em}
 .process-head{text-align:center;display:grid;justify-items:center;gap:2rem}
 .process-head h2{font-size:clamp(1.5rem,2.6vw,2.25rem);line-height:1.45;letter-spacing:-.03em;font-weight:800}
@@ -256,6 +258,9 @@ body.modal-open{overflow:hidden}
   .gnb-nav{position:fixed;inset:var(--header-h) 0 auto;flex-direction:column;gap:0;padding:1rem var(--gutter) 2rem;color:var(--ink);border-top:1px solid rgba(28,28,30,.08);box-shadow:0 1rem 2rem rgba(0,0,0,.08);
     background:rgba(255,255,255,.8);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%)}
   .js .gnb-nav:not(.is-open){display:none}
+  /* 메뉴 열림: 헤더의 backdrop-filter는 자손의 블러를 막으므로 끄고, 화면 전체를 덮는 블러 막을 뒤에 깐다 */
+  .gnb.is-open{-webkit-backdrop-filter:none;backdrop-filter:none}
+  .gnb.is-open::before{content:"";position:fixed;inset:0;z-index:-1;background:rgba(28,28,30,.28);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
   .gnb-nav a{min-height:3.5rem;font-size:1.25rem;border-bottom:1px solid rgba(28,28,30,.08)}
   .gnb-nav a::after{display:none}
   .menu-foot{display:block;margin-top:1.5rem;font-size:.875rem;color:var(--muted)}
@@ -291,7 +296,7 @@ body.modal-open{overflow:hidden}
   .process-head h2 br{display:none}
   .news-card{flex-wrap:wrap;gap:.5rem;padding:1.5rem 0}
   .news-title{flex-basis:100%;font-size:1.125rem}.news-arrow{display:none}
-  .certs{gap:1rem}.cert{min-height:9.5rem;gap:1.5rem;padding:1.25rem}.cert b{font-size:1rem}
+  .certs{gap:1rem}.cert{min-height:9.5rem;gap:0;padding:1.25rem}.cert b{font-size:1rem}
   .footer{padding-block:4.5rem 6rem}.footer-grid{grid-template-columns:1fr;grid-template-areas:"copy" "nav" "info";row-gap:3rem}
   .ft-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.ft-nav a{font-size:1.0625rem}
   .to-top{width:3rem;height:3rem;bottom:1rem}
