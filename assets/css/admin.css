@@ -90,3 +90,4 @@ input[readonly]{background:var(--surface);color:var(--muted)}select:disabled{bac
   .dialog-head{padding:1rem 1.25rem}.editor-dialog form{padding:.25rem 1.25rem 1.25rem}
   .editor-dialog .form-actions{bottom:-1.25rem;margin:1.5rem -1.25rem -1.25rem;padding:.85rem 1.25rem}
 }
+

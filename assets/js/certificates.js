@@ -1,11 +1,6 @@
 import {db,doc,getDoc} from './firebase.js';
 
-const originalCertificatesData = {
-  generation: {title:'',certifiedAt:'2021-03'},
-  consultation: {title:'',certifiedAt:'2023-04'},
-  transmission: {title:'',certifiedAt:'2025-11'},
-  waters: {title:'',certifiedAt:'2024-01'}
-};
+const originalCertificatesData = {};  // 코드에 박힌 기본 인증서 없음: 모든 인증서는 관리자에서 등록한다
 
 export function formatCertificateDate(value) {
   const match = /^(\d{4})-(\d{2})(?:-\d{2})?$/.exec(value || '');
