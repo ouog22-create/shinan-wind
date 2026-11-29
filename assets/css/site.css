@@ -155,16 +155,7 @@ h1[tabindex="-1"]:focus{outline:none}
 .birdseye figcaption{padding-top:1rem;font-size:.875rem;color:var(--muted)}
 /* 사업개요 섹션 제목(인허가 진행 현황·인증서): 사업 소개 제목(.o-intro h2)과 같은 h2 크기 */
 .panel>.panel-title{font-size:clamp(1.75rem,3vw,2.5rem);font-weight:700;line-height:1.3;letter-spacing:-.035em;margin-bottom:2.5rem}
-.permits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:2px solid var(--ink);counter-reset:p}
-.stage-now{display:flex;align-items:baseline;flex-wrap:wrap;gap:.25rem .75rem;margin-bottom:2rem;font-size:1.25rem}
-.stage-now span{color:var(--muted);font-size:.9375rem}.stage-now b{font-size:1.75rem;font-weight:800;letter-spacing:-.03em;color:var(--primary)}.stage-now small{font-size:.875rem;color:var(--muted)}
-.stages{display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}
-.stages li{position:relative;padding:2.25rem .5rem 0 0;font-size:.9375rem;line-height:1.45;letter-spacing:-.02em;color:var(--muted)}
-.stages li::before{content:"";position:absolute;top:.5625rem;left:0;right:0;height:2px;background:var(--line)}
-.stages li::after{content:"";position:absolute;top:0;left:0;width:1.25rem;height:1.25rem;border-radius:50%;background:var(--white);border:2px solid var(--line)}
-.stages .n{display:block;font-size:.75rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin-bottom:.15rem}
-.stages .is-done{color:var(--ink)}.stages .is-done::before{background:var(--ink)}.stages .is-done::after{background:var(--ink);border-color:var(--ink)}
-.stages .is-current{color:var(--primary);font-weight:700}.stages .is-current::after{background:var(--primary);border-color:var(--primary);box-shadow:0 0 0 5px rgba(220,20,60,.18)}
+.permits{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:2px solid var(--ink);counter-reset:p}
 .permits li{position:relative;padding:1.75rem 1.25rem 0 0;display:grid;gap:.5rem;align-content:start}
 .permits li::before{content:"";position:absolute;top:-6px;left:0;width:10px;height:10px;border-radius:50%;background:var(--primary)}
 .permits time{font-weight:700;color:var(--primary);font-variant-numeric:tabular-nums}
@@ -277,9 +268,6 @@ body.modal-open{overflow:hidden}
   .tl2-group{column-gap:4rem}
   .permits{grid-template-columns:1fr;border-top:0;border-left:2px solid var(--ink);padding-left:1.5rem;gap:1.75rem}
   .permits li{padding:0}.permits li::before{top:.4rem;left:calc(-1.5rem - 6px)}
-  .stages{grid-template-columns:1fr}.stages li{padding:0 0 1.5rem 2.25rem}
-  .stages li::before{top:1.25rem;bottom:-.25rem;left:.5625rem;right:auto;width:2px;height:auto}.stages li:last-child::before{display:none}
-  .stages .is-done::before{background:var(--ink)}
   .certs{grid-template-columns:repeat(2,minmax(0,1fr))}
   .facts{grid-template-columns:repeat(2,minmax(0,1fr))}
 }

@@ -1,10 +1,10 @@
 import {db,doc,getDoc} from './firebase.js';
 
 const originalCertificatesData = {
-  generation: {title:'발전사업변경허가',certifiedAt:'2021-03'},
-  consultation: {title:'해역이용평가',certifiedAt:'2023-04'},
-  transmission: {title:'송전설비 변경계약(기존 31년 → 변경 27년)',certifiedAt:'2025-11'},
-  waters: {title:'공유수면 점사용허가',certifiedAt:'2024-01'}
+  generation: {title:'',certifiedAt:'2021-03'},
+  consultation: {title:'',certifiedAt:'2023-04'},
+  transmission: {title:'',certifiedAt:'2025-11'},
+  waters: {title:'',certifiedAt:'2024-01'}
 };
 
 export function formatCertificateDate(value) {

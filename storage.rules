@@ -1,12 +1,16 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
+    // 관리자 여부는 Firestore admins 컬렉션으로 판단한다(최초 마스터 UID는 항상 허용).
+    function isAdmin() {
+      return request.auth != null
+        && (request.auth.uid == 'hCzWmAlwyWVeNVYnl1CblkMsXkW2'
+            || firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid)));
+    }
     match /{folder}/{file} {
       allow read: if folder in ['news', 'certificates'];
-      allow delete: if request.auth != null
-                    && request.auth.uid in ['hCzWmAlwyWVeNVYnl1CblkMsXkW2'];
-      allow create, update: if request.auth != null
-                   && request.auth.uid in ['hCzWmAlwyWVeNVYnl1CblkMsXkW2']
+      allow delete: if isAdmin();
+      allow create, update: if isAdmin()
                    && request.resource.size < 1 * 1024 * 1024
                    && request.resource.contentType.matches('image/(jpeg|png|webp)');
     }
