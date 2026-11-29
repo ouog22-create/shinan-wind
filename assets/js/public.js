@@ -88,5 +88,16 @@ function fail(e){console.error(e);
   const certList=document.querySelector('.certs');if(certList)certList.replaceChildren(el('li','empty',msg));
   const a=document.getElementById('news-detail');if(a){const h=el('header','article-head');h.append(el('h2',null,msg));a.replaceChildren(h)}
 }
-const jobs={'/overview':certificates,'/progress':progress,'/community':newsList,'/news':newsDetail};
+async function stage(){
+  // 관리자 '현재 단계'가 사업 단계 이름과 정확히 같을 때만 반영한다(자유 문구·기준일 메모는 공개하지 않는다).
+  const box=document.querySelector('.stages');if(!box)return;
+  const snap=await getDoc(doc(db,'settings','progress'));if(!snap.exists())return;
+  const norm=t=>String(t||'').replace(/\s/g,''),items=[...box.children];
+  const idx=items.findIndex(li=>norm(li.querySelector('.t').textContent)===norm(snap.data().stage));
+  if(idx<0)return;
+  document.getElementById('stage-now').textContent=items[idx].querySelector('.t').textContent;
+  items.forEach((li,i)=>{li.className=i<idx?'is-done':i===idx?'is-current':'';li.removeAttribute('aria-current');if(i===idx)li.setAttribute('aria-current','step');
+    li.querySelector('.sr-only').textContent=i<idx?' (완료)':i===idx?' (진행 중)':' (예정)'});
+}
+const jobs={'/overview':()=>Promise.all([certificates(),stage().catch(()=>{})]),'/progress':progress,'/community':newsList,'/news':newsDetail};
 (jobs[route]?jobs[route]():Promise.resolve()).then(refresh).catch(e=>{fail(e);refresh()});
