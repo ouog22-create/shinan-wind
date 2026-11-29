@@ -72,7 +72,7 @@ async function certificates(){
 async function progress(){
   const timeline=document.querySelector('.tl2');if(!timeline)return;
   const [originals,snapshot]=await Promise.all([originalProgress(),getDocs(query(collection(db,'progress'),where('published','==',true)))]);
-  const entries=[...originals,...rows(snapshot)].filter(x=>x.published).sort((a,b)=>(a.order??999)-(b.order??999)||(a.sortKey||'').localeCompare(b.sortKey||''));
+  const seen=new Set(),entries=[...originals,...rows(snapshot)].filter(x=>{const key=x.date+'|'+x.text;if(!x.published||seen.has(key))return false;seen.add(key);return true;}).sort((a,b)=>(a.order??999)-(b.order??999)||(a.sortKey||'').localeCompare(b.sortKey||''));
   const images=[...timeline.querySelectorAll('.tl2-img')].map(x=>x.cloneNode(true));
   timeline.querySelectorAll('.tl2-group').forEach(x=>x.remove());
   for(let i=0;i<entries.length;i+=4){const group=el('div','tl2-group'+(i%8?' is-flip':'')),list=el('ol','steps');list.start=i+1;
