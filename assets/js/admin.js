@@ -28,8 +28,8 @@ function showToast(text,error){
 document.getElementById('toast-close').addEventListener('click',()=>{toast.hidden=true;});
 for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',()=>{if(d.contains(toast))document.body.append(toast);});
 function message(text,error=false){status.textContent=text;status.className=error?'error':'';if(!dashboardEl.hidden)showToast(text,error);}
-function askConfirm(title,body,ok,danger=false){const d=document.getElementById('confirm-dialog'),okButton=document.getElementById('confirm-ok');document.getElementById('confirm-title').textContent=title;document.getElementById('confirm-body').textContent=body;okButton.textContent=ok;okButton.className='btn '+(danger?'btn-danger':'btn-primary');return new Promise(resolve=>{d.addEventListener('close',()=>resolve(d.returnValue==='ok'),{once:true});d.returnValue='cancel';d.showModal();document.getElementById('confirm-cancel').focus();});}
-async function discardOk(){return !dirty||await askConfirm('저장하지 않은 변경사항','작성 중인 내용이 사라집니다. 계속할까요?','계속하기',true);}
+function askConfirm(title,body,ok,danger=false,cancel='취소'){const d=document.getElementById('confirm-dialog'),okButton=document.getElementById('confirm-ok');document.getElementById('confirm-cancel').textContent=cancel;document.getElementById('confirm-title').textContent=title;document.getElementById('confirm-body').textContent=body;okButton.textContent=ok;okButton.className='btn '+(danger?'btn-danger':'btn-primary');return new Promise(resolve=>{d.addEventListener('close',()=>resolve(d.returnValue==='ok'),{once:true});d.returnValue='cancel';d.showModal();document.getElementById('confirm-cancel').focus();});}
+async function discardOk(){return !dirty||await askConfirm('저장하지 않은 변경사항','작성을 그만두면 저장하지 않은 내용이 사라집니다.','그만 작성하기',true,'계속 작성하기');}
 const authErrors={
   'auth/invalid-credential':'이메일 또는 비밀번호를 확인해 주세요.',
   'auth/too-many-requests':'시도 횟수가 많아 잠시 차단되었습니다. 잠시 후 다시 시도해 주세요.',
@@ -260,7 +260,7 @@ function storedImages(html){const box=new DOMParser().parseFromString(String(htm
 function recordImages(x){if(!x)return [];const list=x.bodyFormat==='html'?storedImages(x.body):[];if(x.imageUrl&&ownImage(x.imageUrl))list.push(normUrl(x.imageUrl));return [...new Set(list)];}
 const removeImages=urls=>Promise.all(urls.map(u=>deleteObject(ref(storage,u)).catch(()=>{})));
 function newsEditor(record){
-  const l=node('label','본文');l.id='body-label';const mark=node('span',' *','req');mark.setAttribute('aria-hidden','true');l.append(mark);
+  const l=node('label','본문');l.id='body-label';const mark=node('span',' *','req');mark.setAttribute('aria-hidden','true');l.append(mark);
   const box=node('div',undefined,'rte');
   const toolbar=node('div',undefined,'rte-tools');toolbar.setAttribute('role','toolbar');toolbar.setAttribute('aria-label','본문 서식');toolbar.setAttribute('aria-controls','body-editor');
   const area=node('div',undefined,'rte-area');area.id='body-editor';area.contentEditable='true';area.setAttribute('role','textbox');area.setAttribute('aria-multiline','true');area.setAttribute('aria-labelledby','body-label');area.setAttribute('aria-required','true');area.dataset.placeholder='내용을 입력해 주세요.';
@@ -361,6 +361,15 @@ function adminEditor(x){
     form.append(box);
   }
 }
+/** 팝업 공통: 공개 사이트 노출 토글(목록 스위치와 같은 모양). 새 항목은 꺼진 상태로 시작한다. */
+function publishField(on){
+  const row=node('div',undefined,'switch-row');
+  const l=node('span','공개 사이트에 게시','switch-label');l.id='published-label';
+  const b=node('button',undefined,'switch');b.type='button';b.id='published';b.setAttribute('role','switch');b.setAttribute('aria-checked',String(on));b.setAttribute('aria-labelledby','published-label');
+  const text=node('span',on?'노출':'미노출','switch-text');b.append(node('span',undefined,'track'),text);
+  b.addEventListener('click',()=>{const next=b.getAttribute('aria-checked')!=='true';b.setAttribute('aria-checked',String(next));text.textContent=next?'노출':'미노출';dirty=true;});
+  row.append(l,b);form.append(row);return b;
+}
 function edit(x){
   discardUploads();editing=x;dirty=false;form.replaceChildren();
   const noun=tab==='admins'?'관리자':'항목';
@@ -370,11 +379,10 @@ function edit(x){
   if(tab==='news'){field('title','제목','text',x?.title,true,200);newsEditor(x);const dt=x?.publishedAt?.toDate?.()||new Date();const local=new Date(dt.getTime()-dt.getTimezoneOffset()*60000).toISOString().slice(0,16);dateField('publishedDate','게시일','date',local.slice(0,10));field('publishedTime','게시 시각','time',local.slice(11,16));}
   if(tab==='certificates'){dateField('certifiedAt','인증 연월','month',x?.certifiedAt?.slice(0,7));field('title','인증서명','text',x?.title,true,200);field('order','표시 순서','number',x?.order??records.length).step='1';}
   if(tab==='progress'){dateField('startDate','시작일','month',x?.startDate||x?.sortKey||'');dateField('endDate','종료일','month',x?.endDate||'',false);form.append(node('p','종료일을 비워 두면 시작일만 표시됩니다. 목록은 시작일 순서로 정렬됩니다.','note'));field('text','내용','textarea',x?.text);options(field('type','구분','select'),[['plan','미완료'],['done','완료']],x?.type||'done');}
-  if(tab!=='admins')field('published','공개 사이트에 게시','checkbox',x?.published??false,false);
+  if(tab!=='admins')publishField(x?.published===true);
   const actions=node('div',undefined,'form-actions');const save=node('button',tab==='admins'&&!x?'관리자 추가':'저장','btn btn-primary');save.type='submit';actions.append(save);
-  if(tab!=='admins'&&!x?.published){const pub=node('button','저장 후 게시','btn btn-line');pub.type='button';pub.addEventListener('click',()=>{form.elements.published.checked=true;form.requestSubmit();});actions.append(pub);}
   if(x&&!(tab==='admins'&&(x.id===me?.uid||x.id===ADMIN_UID))){const del=actionButton('삭제','btn-danger',async()=>{if(await deleteRecord(x))closeEditor(true);});del.classList.add('btn-delete');actions.append(del);}
-  actions.append(actionButton('취소','btn-line',()=>closeEditor()));actions.querySelectorAll('.btn-sm').forEach(b=>b.classList.remove('btn-sm'));
+  actions.querySelectorAll('.btn-sm').forEach(b=>b.classList.remove('btn-sm'));
   form.append(actions);render();
 }
 export async function convertImage(file){if(file.size>20*1024*1024)throw Error('20MB 이하의 이미지를 선택해 주세요.');if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('JPG, PNG, WebP만 업로드할 수 있습니다.');const bitmap=await createImageBitmap(file);const ratio=Math.min(1,1600/Math.max(bitmap.width,bitmap.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*ratio));canvas.height=Math.max(1,Math.round(bitmap.height*ratio));canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();for(const q of [.86,.76,.64,.5,.35]){const blob=await new Promise(r=>canvas.toBlob(r,'image/webp',q));if(!blob||blob.type!=='image/webp')throw Error('이 브라우저에서는 WebP 변환을 지원하지 않습니다.');if(blob.size<1024*1024)return blob;}throw Error('변환 후 1MB 미만이 되지 않았습니다. 더 작은 이미지를 선택해 주세요.');}
@@ -400,7 +408,7 @@ async function saveAdmin(previous,values){
 form.addEventListener('submit',async e=>{e.preventDefault();if(!validateForm())return;const selected=tab,previous=editing,values=new FormData(form);
   const ok=await mutate(async()=>{
     if(selected==='admins')return saveAdmin(previous,values);
-    const data={};for(const key of selected==='news'?['title']:selected==='certificates'?['title','certifiedAt']:['startDate','endDate','text','type'])data[key]=String(values.get(key)||'').trim();data.published=values.has('published');if(selected==='news'){data.body=sanitizeNewsHtml(document.getElementById('body-editor').innerHTML);data.bodyFormat='html';data.publishedAt=Timestamp.fromDate(new Date(values.get('publishedDate')+'T'+(values.get('publishedTime')||'00:00')));}if(selected==='certificates'){data.order=Number(values.get('order'));data.dateExample=false;}if(selected==='progress'){data.date=periodText(data);data.sortKey=data.startDate;if(previous?.order!=null)data.order=previous.order;}if(selected==='certificates'){data.imageUrl=previous?.imageUrl||'';data.imageAlt=previous?.imageAlt||'';}if(previous?.originalKey)await setDoc(selected==='progress'?progressSettings():originalSettings(),{[previous.originalKey]:data},{merge:true});else if(previous)await setDoc(doc(db,selected,previous.id),data);else await addDoc(collection(db,selected),data);if(selected==='news'){const kept=new Set(storedImages(data.body)),unused=[...recordImages(previous),...pendingUploads].filter(u=>!kept.has(u));pendingUploads=[];await removeImages(unused);}
+    const data={};for(const key of selected==='news'?['title']:selected==='certificates'?['title','certifiedAt']:['startDate','endDate','text','type'])data[key]=String(values.get(key)||'').trim();data.published=document.getElementById('published')?.getAttribute('aria-checked')==='true';if(selected==='news'){data.body=sanitizeNewsHtml(document.getElementById('body-editor').innerHTML);data.bodyFormat='html';data.publishedAt=Timestamp.fromDate(new Date(values.get('publishedDate')+'T'+(values.get('publishedTime')||'00:00')));}if(selected==='certificates'){data.order=Number(values.get('order'));data.dateExample=false;}if(selected==='progress'){data.date=periodText(data);data.sortKey=data.startDate;if(previous?.order!=null)data.order=previous.order;}if(selected==='certificates'){data.imageUrl=previous?.imageUrl||'';data.imageAlt=previous?.imageAlt||'';}if(previous?.originalKey)await setDoc(selected==='progress'?progressSettings():originalSettings(),{[previous.originalKey]:data},{merge:true});else if(previous)await setDoc(doc(db,selected,previous.id),data);else await addDoc(collection(db,selected),data);if(selected==='news'){const kept=new Set(storedImages(data.body)),unused=[...recordImages(previous),...pendingUploads].filter(u=>!kept.has(u));pendingUploads=[];await removeImages(unused);}
   },selected==='admins'?(previous?'관리자 정보를 저장했습니다.':'관리자를 추가했습니다.'):undefined);
   if(ok)closeEditor(true);
 });

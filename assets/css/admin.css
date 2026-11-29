@@ -134,3 +134,4 @@ input[readonly]{background:var(--surface);color:var(--muted)}select:disabled{bac
 .rte-area a{color:var(--primary);text-decoration:underline}.rte-area img{display:block;max-width:100%;height:auto;border-radius:.25rem}
 .rte-area[aria-invalid=true]{background:#FFF7F8}
 @media(max-width:30rem){.rte-sep{display:none}.rte-btn{padding:.25rem .5rem}}
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:1.5rem 0 .25rem;padding:.75rem 1rem;border:1px solid var(--line);border-radius:.5rem;background:var(--surface)}.switch-label{font-weight:600}
