@@ -142,3 +142,10 @@ dialog.editor-dialog.is-wide form{flex:1}
 dialog.editor-dialog.is-wide .rte-area{min-height:max(18rem,calc(100dvh - 30rem));max-height:none}
 @media(max-width:48rem){.dialog-size{display:none}}
 @media(prefers-reduced-motion:reduce){.rte-btn.is-busy .ico{animation:none}}
+/* 한 줄 입력칸·선택 상자 높이 통일(3rem). 줄 높이 차이로 검색칸이 더 높아지던 문제 */
+input:not([type=checkbox]):not([type=file]),select{height:3rem;min-height:3rem;line-height:1.4;padding-block:0}
+/* 팝업 게시 토글: 오른쪽 여백 확보, 노출/미노출 글자 폭 고정(토글 위치가 흔들리지 않게) */
+.switch-row{padding:.75rem 1.5rem .75rem 1rem}.switch-row .switch-text{min-width:3.5em;text-align:left}
+/* 선택 상자: 기본 화살표 대신 여백을 둔 화살표(오른쪽 1rem) */
+select{appearance:none;-webkit-appearance:none;padding-right:2.75rem;background:var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%231C1C1E' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 1rem center/1rem 1rem}
+select:disabled{background-color:var(--surface)}

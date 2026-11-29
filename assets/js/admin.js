@@ -402,7 +402,7 @@ function edit(x){
   document.getElementById('editor-title').textContent=titles[tab]+' · '+(x?noun+' 수정':noun+' 추가');
   form.append(node('p','* 표시는 필수 입력입니다.','note'));
   if(tab==='admins')adminEditor(x);
-  if(tab==='news'){field('title','제목','text',x?.title,true,200);newsEditor(x);const dt=x?.publishedAt?.toDate?.()||new Date();const local=new Date(dt.getTime()-dt.getTimezoneOffset()*60000).toISOString().slice(0,16);dateField('publishedDate','게시일','date',local.slice(0,10));field('publishedTime','게시 시각','time',local.slice(11,16));}
+  if(tab==='news'){field('title','제목','text',x?.title,true,200);newsEditor(x);const dt=x?.publishedAt?.toDate?.()||new Date();const local=new Date(dt.getTime()-dt.getTimezoneOffset()*60000).toISOString().slice(0,16);dateField('publishedDate','게시일','date',local.slice(0,10));}
   if(tab==='certificates'){dateField('certifiedAt','인증 연월','month',x?.certifiedAt?.slice(0,7));field('title','인증서명','text',x?.title,true,200);field('order','표시 순서','number',x?.order??records.length).step='1';}
   if(tab==='progress'){dateField('startDate','시작일','month',x?.startDate||x?.sortKey||'');dateField('endDate','종료일','month',x?.endDate||'',false);form.append(node('p','종료일을 비워 두면 시작일만 표시됩니다. 목록은 시작일 순서로 정렬됩니다.','note'));field('text','내용','textarea',x?.text);options(field('type','구분','select'),[['plan','미완료'],['done','완료']],x?.type||'done');}
   if(tab!=='admins')publishField(x?.published===true);
@@ -412,6 +412,15 @@ function edit(x){
   form.append(actions);render();
 }
 export async function convertImage(file){if(file.size>20*1024*1024)throw Error('20MB 이하의 이미지를 선택해 주세요.');if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('JPG, PNG, WebP만 업로드할 수 있습니다.');const bitmap=await createImageBitmap(file);const ratio=Math.min(1,1600/Math.max(bitmap.width,bitmap.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*ratio));canvas.height=Math.max(1,Math.round(bitmap.height*ratio));canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();for(const q of [.86,.76,.64,.5,.35]){const blob=await new Promise(r=>canvas.toBlob(r,'image/webp',q));if(!blob||blob.type!=='image/webp')throw Error('이 브라우저에서는 WebP 변환을 지원하지 않습니다.');if(blob.size<1024*1024)return blob;}throw Error('변환 후 1MB 미만이 되지 않았습니다. 더 작은 이미지를 선택해 주세요.');}
+/** 게시일(YYYY-MM-DD) → 게시 시점. 시각 입력은 없다.
+ * 게시일을 바꾸지 않았으면 기존 시점을 그대로 두고, 바꿨거나 새 글이면 그 날짜에 지금 시각을 붙여 같은 날 글끼리 작성 순서가 유지되게 한다. */
+function publishedAtFor(date,previous){
+  const old=previous?.toDate?.();
+  const ymd=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  if(old&&ymd(old)===date)return previous;
+  const [y,m,d]=date.split('-').map(Number),now=new Date();
+  return Timestamp.fromDate(new Date(y,m-1,d,now.getHours(),now.getMinutes(),now.getSeconds()));
+}
 /** 저장 작업 실행. 성공하면 true. */
 async function mutate(action,done='저장했습니다. 공개 사이트에 반영됩니다.'){
   if(busy)return false;busy=true;
@@ -434,7 +443,7 @@ async function saveAdmin(previous,values){
 form.addEventListener('submit',async e=>{e.preventDefault();if(!validateForm())return;const selected=tab,previous=editing,values=new FormData(form);
   const ok=await mutate(async()=>{
     if(selected==='admins')return saveAdmin(previous,values);
-    const data={};for(const key of selected==='news'?['title']:selected==='certificates'?['title','certifiedAt']:['startDate','endDate','text','type'])data[key]=String(values.get(key)||'').trim();data.published=document.getElementById('published')?.getAttribute('aria-checked')==='true';if(selected==='news'){data.body=sanitizeNewsHtml(document.getElementById('body-editor').innerHTML);data.bodyFormat='html';data.publishedAt=Timestamp.fromDate(new Date(values.get('publishedDate')+'T'+(values.get('publishedTime')||'00:00')));}if(selected==='certificates'){data.order=Number(values.get('order'));data.dateExample=false;}if(selected==='progress'){data.date=periodText(data);data.sortKey=data.startDate;if(previous?.order!=null)data.order=previous.order;}if(selected==='certificates'){data.imageUrl=previous?.imageUrl||'';data.imageAlt=previous?.imageAlt||'';}if(previous?.originalKey)await setDoc(selected==='progress'?progressSettings():originalSettings(),{[previous.originalKey]:data},{merge:true});else if(previous)await setDoc(doc(db,selected,previous.id),data);else await addDoc(collection(db,selected),data);if(selected==='news'){const kept=new Set(storedImages(data.body)),unused=[...recordImages(previous),...pendingUploads].filter(u=>!kept.has(u));pendingUploads=[];await removeImages(unused);}
+    const data={};for(const key of selected==='news'?['title']:selected==='certificates'?['title','certifiedAt']:['startDate','endDate','text','type'])data[key]=String(values.get(key)||'').trim();data.published=document.getElementById('published')?.getAttribute('aria-checked')==='true';if(selected==='news'){data.body=sanitizeNewsHtml(document.getElementById('body-editor').innerHTML);data.bodyFormat='html';data.publishedAt=publishedAtFor(String(values.get('publishedDate')),previous?.publishedAt);}if(selected==='certificates'){data.order=Number(values.get('order'));data.dateExample=false;}if(selected==='progress'){data.date=periodText(data);data.sortKey=data.startDate;if(previous?.order!=null)data.order=previous.order;}if(selected==='certificates'){data.imageUrl=previous?.imageUrl||'';data.imageAlt=previous?.imageAlt||'';}if(previous?.originalKey)await setDoc(selected==='progress'?progressSettings():originalSettings(),{[previous.originalKey]:data},{merge:true});else if(previous)await setDoc(doc(db,selected,previous.id),data);else await addDoc(collection(db,selected),data);if(selected==='news'){const kept=new Set(storedImages(data.body)),unused=[...recordImages(previous),...pendingUploads].filter(u=>!kept.has(u));pendingUploads=[];await removeImages(unused);}
   },selected==='admins'?(previous?'관리자 정보를 저장했습니다.':'관리자를 추가했습니다.'):undefined);
   if(ok)closeEditor(true);
 });
