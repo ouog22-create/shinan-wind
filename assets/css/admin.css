@@ -149,3 +149,5 @@ input:not([type=checkbox]):not([type=file]),select{height:3rem;min-height:3rem;l
 /* 선택 상자: 기본 화살표 대신 여백을 둔 화살표(오른쪽 1rem) */
 select{appearance:none;-webkit-appearance:none;padding-right:2.75rem;background:var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%231C1C1E' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 1rem center/1rem 1rem}
 select:disabled{background-color:var(--surface)}
+/* 로그인 화면 상태 문구(자동 로그아웃 안내 등): 화면 가운데 */
+#admin-status{max-width:28rem;margin:2rem auto 0;text-align:center}#admin-status:empty{margin:0}
