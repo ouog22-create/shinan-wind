@@ -76,8 +76,8 @@ function introUpdate(){
   if(!si)return;
   if(reduce.matches){si.style.setProperty('--rise',0);header.classList.remove('on-dark');return}
   const vh=innerHeight,r=si.getBoundingClientRect(),y=-r.top;
-  const rise=clamp(1-y/vh),fade=clamp((y-1.2*vh)/(.8*vh));
-  si.style.setProperty('--rise',rise.toFixed(4));si.style.setProperty('--fade',fade.toFixed(4));
+  const rise=clamp(1-y/vh);
+  si.style.setProperty('--rise',rise.toFixed(4));
   header.classList.toggle('on-dark',rise*vh<=header.offsetHeight&&r.bottom>header.offsetHeight);
 }
 
