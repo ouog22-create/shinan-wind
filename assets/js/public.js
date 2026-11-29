@@ -1,6 +1,6 @@
 import {originalProgress,periodText,compareProgress} from './progress.js?v=c9e8bb44a10a';
 import {originalCertificates,formatCertificateDate} from './certificates.js';
-import {renderNewsBody} from './news-body.js';
+import {renderNewsBody} from './news-body.js?v=2fdadfaca90e';
 // 관리자 저장 데이터를 공개 화면에 반영한다.
 import {db,collection,query,where,limit,getDocs,getDoc,doc,orderBy,startAfter} from './firebase.js';
 const route=document.body.dataset.page;
