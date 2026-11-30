@@ -138,8 +138,8 @@ h1[tabindex="-1"]:focus{outline:none}
 .si-cap{position:absolute;left:0;right:0;bottom:1.5rem;z-index:2;text-align:center;font-size:.8125rem;color:rgba(255,255,255,.75)}
 .sub-intro+.sub-body{padding-top:var(--sec)}
 .company-visual{aspect-ratio:21/9;border-radius:var(--panel-r);background:var(--surface);display:flex;align-items:center;justify-content:center;color:#B5AFB0;margin-bottom:-1rem}
-.map-ph{min-height:20rem;border-radius:var(--card-r);background:repeating-linear-gradient(135deg,#F1EFEF 0 12px,#F6F5F5 12px 24px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;color:var(--muted);text-align:center;padding:1.5rem}
-.map-ph b{color:var(--ink)}.map-ph span{font-size:.875rem}
+.map{min-height:20rem;border-radius:var(--card-r);overflow:hidden;background:var(--surface)}
+.map iframe{display:block;width:100%;height:100%;min-height:20rem;border:0}
 .o-intro{display:flex;justify-content:space-between;align-items:end;gap:1rem 2rem;flex-wrap:wrap;padding-bottom:2.5rem;border-bottom:2px solid var(--ink)}
 .o-intro h2{font-size:clamp(1.75rem,3vw,2.5rem);letter-spacing:-.035em;line-height:1.3}
 .lead{font-size:1.125rem;color:var(--muted)}

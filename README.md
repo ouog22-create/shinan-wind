@@ -1,6 +1,6 @@
 # 신안어의 해상풍력발전사업
 
-사이트: https://ouog22-create.github.io/shinan-wind/
+사이트: https://shinan-eoui.co.kr/
 
 정적 HTML·CSS·JavaScript(GitHub Pages, main 브랜치 루트) + Firebase Authentication / Firestore / Storage.
 공개 페이지는 웹디자인 시안에서 빌드하며, 관리 대상은 주민상생 뉴스, 인증서, 사업 추진 현황입니다.

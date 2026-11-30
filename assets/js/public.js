@@ -1,4 +1,4 @@
-import {originalProgress,periodText,compareProgress,withoutOriginalCopies} from './progress.js?v=6f446b473666';
+import {originalProgress,periodText,compareProgress,withoutOriginalCopies} from './progress.js?v=51df524ff327';
 import {originalCertificates,formatCertificateDate} from './certificates.js?v=41d063087f63';
 import {renderNewsBody} from './news-body.js?v=7c29604f0435';
 // 관리자 데이터 표시

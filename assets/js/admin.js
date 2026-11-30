@@ -1,4 +1,4 @@
-import {originalProgress,progressSettings,periodText,compareProgress,withoutOriginalCopies} from './progress.js?v=6f446b473666';
+import {originalProgress,progressSettings,periodText,compareProgress,withoutOriginalCopies} from './progress.js?v=51df524ff327';
 import {originalCertificates,originalSettings,formatCertificateDate} from './certificates.js?v=41d063087f63';
 import {sanitizeNewsHtml,legacyNewsHtml} from './news-body.js?v=7c29604f0435';
 import {node,safeImage,svgIcon} from './ui.js?v=dce83710ab5f';
