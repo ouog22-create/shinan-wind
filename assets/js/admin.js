@@ -4,7 +4,7 @@ import {sanitizeNewsHtml,legacyNewsHtml} from './news-body.js?v=7c29604f0435';
 import {node,safeImage,svgIcon} from './ui.js?v=dce83710ab5f';
 import {ADMIN_UID} from './firebase-config.js?v=ae810fbaca14';
 import {db,collection,getDocs,getDoc,doc,setDoc,addDoc,deleteDoc,Timestamp} from './firebase.js?v=4c3ac63f8740';
-import {auth,storage,onAuthStateChanged,signInWithEmailAndPassword,signOut,setPersistence,browserSessionPersistence,sendPasswordResetEmail,createAuthUser,ref,uploadBytes,getDownloadURL,deleteObject} from './firebase-admin.js?v=75820beff650';
+import {auth,storage,onAuthStateChanged,signInWithEmailAndPassword,signOut,setPersistence,browserSessionPersistence,createAuthUser,ref,uploadBytes,getDownloadURL,deleteObject} from './firebase-admin.js?v=75820beff650';
 
 const status=document.getElementById('admin-status'),form=document.getElementById('editor-form'),editorDialog=document.getElementById('editor-dialog');
 const dashboardEl=document.getElementById('dashboard'),toast=document.getElementById('toast');
@@ -32,18 +32,20 @@ function message(text,error=false){status.textContent=text;status.className=erro
 function askConfirm(title,body,ok,danger=false,cancel='취소'){const d=document.getElementById('confirm-dialog'),okButton=document.getElementById('confirm-ok');document.getElementById('confirm-cancel').textContent=cancel;document.getElementById('confirm-title').textContent=title;document.getElementById('confirm-body').textContent=body;okButton.textContent=ok;okButton.className='btn '+(danger?'btn-danger':'btn-primary');return new Promise(resolve=>{d.addEventListener('close',()=>resolve(d.returnValue==='ok'),{once:true});d.returnValue='cancel';d.showModal();document.getElementById('confirm-cancel').focus();});}
 async function discardOk(){return !dirty||await askConfirm('저장하지 않은 변경사항','작성을 그만두면 저장하지 않은 내용이 사라집니다.','그만 작성하기',true,'계속 작성하기');}
 const authErrors={
-  'auth/invalid-credential':'이메일 또는 비밀번호를 확인해 주세요.',
+  'auth/invalid-credential':'아이디 또는 비밀번호를 확인해 주세요.',
   'auth/too-many-requests':'시도 횟수가 많아 잠시 차단되었습니다. 잠시 후 다시 시도해 주세요.',
-  'auth/email-already-in-use':'이미 가입된 이메일입니다. 이전에 삭제한 관리자라면 Firebase 콘솔(Authentication)에서 계정을 삭제한 뒤 다시 추가해 주세요.',
-  'auth/invalid-email':'이메일 형식을 확인해 주세요.',
+  'auth/email-already-in-use':'이미 가입된 아이디입니다. 이전에 삭제한 관리자라면 Firebase 콘솔(Authentication)에서 계정을 삭제한 뒤 다시 추가해 주세요.',
+  'auth/invalid-email':'아이디 형식을 확인해 주세요.',
   'auth/weak-password':'비밀번호는 6자 이상으로 입력해 주세요.',
-  'auth/user-not-found':'가입되지 않은 이메일입니다.',
+  'auth/user-not-found':'가입되지 않은 아이디입니다.',
   'permission-denied':'이 작업을 할 권한이 없습니다.'
 };
 function failure(e){console.error(e);message(authErrors[e.code]||(e.code?'작업을 완료하지 못했습니다. 권한과 연결 상태를 확인해 주세요.':e.message),true);}
 
 // 로그인
-document.getElementById('login-form').addEventListener('submit',async e=>{e.preventDefault();const button=e.target.querySelector('button');button.disabled=true;try{await setPersistence(auth,browserSessionPersistence);await signInWithEmailAndPassword(auth,e.target.email.value,e.target.password.value);e.target.password.value='';}catch(err){failure(err);}finally{button.disabled=false;}});
+// 아이디 ↔ Firebase 이메일
+const LOGIN_DOMAIN='shinan-wind.firebaseapp.com',loginEmail=v=>{v=String(v||'').trim().toLowerCase();return v.includes('@')?v:v+'@'+LOGIN_DOMAIN;},idOf=e=>String(e||'').replace('@'+LOGIN_DOMAIN,'');
+document.getElementById('login-form').addEventListener('submit',async e=>{e.preventDefault();const button=e.target.querySelector('button');button.disabled=true;try{await setPersistence(auth,browserSessionPersistence);await signInWithEmailAndPassword(auth,loginEmail(e.target.email.value),e.target.password.value);e.target.password.value='';}catch(err){failure(err);}finally{button.disabled=false;}});
 document.getElementById('logout').addEventListener('click',()=>signOut(auth).catch(failure));
 // 30분 미활동 로그아웃
 const IDLE_LIMIT=30*60*1000;
@@ -74,7 +76,7 @@ onAuthStateChanged(auth,async user=>{
   if(user&&!allowed){logoutNotice='관리자 권한이 없는 계정입니다.';await signOut(auth);return;}
   if(!allowed){const notice=logoutNotice;logoutNotice='';message(notice,!!notice);return;}
   markActive();me={uid:user.uid,email:user.email||'',role};
-  document.getElementById('admin-email').textContent=me.email||'이메일 정보 없음';
+  document.getElementById('admin-email').textContent=idOf(me.email)||'아이디 정보 없음';
   document.getElementById('admin-role').textContent=roleNames[role];
   document.getElementById('tab-admins').hidden=!isMaster();
   message('로그인되었습니다. 저장하면 공개 사이트에 반영됩니다.');
@@ -118,11 +120,11 @@ async function refresh(){
   const newButton=document.getElementById('new-record');
   newButton.textContent=newLabels[selected];
   document.getElementById('filter-wrap').hidden=selected==='admins';
-  search.placeholder=selected==='admins'?'이메일·이름 검색':'제목·내용 검색';
+  search.placeholder=selected==='admins'?'아이디·이름 검색':'제목·내용 검색';
   render();
 }
 const sameRecord=(a,b)=>!!a&&!!b&&(a.originalKey||a.id)===(b.originalKey||b.id);
-const label=x=>x.title||x.text||x.stage||x.email||'';
+const label=x=>x.title||x.text||x.stage||idOf(x.email)||'';
 const dateText=t=>t?.toDate?.().toLocaleDateString('ko-KR')||'';
 function badge(text,cls){return node('span',text,'badge '+cls);}
 const rowKey=x=>x.originalKey||x.id;
@@ -154,7 +156,7 @@ const columns={
   news:[['번호',(x,i,all)=>String(all.length-i),'col-num'],['제목',x=>x.title,'col-title'],['게시일',x=>dateText(x.publishedAt),'col-date'],['노출',publishToggle,'col-state']],
   certificates:[['순서',x=>String(x.order??''),'col-num'],['인증서명',x=>x.title,'col-title'],['인증 연월',x=>formatCertificateDate(x.certifiedAt)||'날짜 미입력','col-date'],['노출',publishToggle,'col-state']],
   progress:[['기간',x=>periodText(x),'col-date'],['내용',x=>x.text,'col-title'],['구분',typeChip,'col-state'],['노출',publishToggle,'col-state']],
-  admins:[['이메일',x=>{const s=node('span',x.email);if(x.id===me?.uid)s.append(node('span',' (본인)','note-inline'));return s;},'col-title'],['이름',x=>x.name||'-','col-name'],['권한',x=>badge(roleNames[x.role]||'일반',x.role==='master'?'is-master':'is-general'),'col-state'],['등록일',x=>dateText(x.createdAt),'col-date']]
+  admins:[['아이디',x=>{const s=node('span',idOf(x.email));if(x.id===me?.uid)s.append(node('span',' (본인)','note-inline'));return s;},'col-title'],['이름',x=>x.name||'-','col-name'],['권한',x=>badge(roleNames[x.role]||'일반',x.role==='master'?'is-master':'is-general'),'col-state'],['등록일',x=>dateText(x.createdAt),'col-date']]
 };
 function actionButton(text,cls,handler){const b=node('button',text,'btn btn-sm '+cls);b.type='button';b.addEventListener('click',handler);return b;}
 function rowActions(x){
@@ -163,7 +165,7 @@ function rowActions(x){
 // 삭제
 async function deleteRecord(x){
   if(tab==='admins'){
-    if(!await askConfirm('관리자를 삭제할까요?','"'+x.email+'" 계정의 관리자 권한이 즉시 해제되며 되돌릴 수 없습니다.','삭제',true))return false;
+    if(!await askConfirm('관리자를 삭제할까요?','"'+idOf(x.email)+'" 계정의 관리자 권한이 즉시 해제되며 되돌릴 수 없습니다.','삭제',true))return false;
     return mutate(()=>deleteDoc(doc(db,'admins',x.id)),'관리자를 삭제했습니다.');
   }
   if(!await askConfirm('이 항목을 삭제할까요?','"'+label(x)+'" 항목이 삭제되며 되돌릴 수 없습니다.'+(recordImages(x).length?' 본문에 넣은 이미지 파일도 함께 삭제됩니다.':''),'삭제',true))return false;
@@ -212,7 +214,7 @@ form.addEventListener('input',e=>{dirty=true;clearError(e.target);});
 
 function clearError(el){if(!el||!el.id)return;document.getElementById(el.id+'-error')?.remove();if(el.getAttribute('aria-invalid')){el.removeAttribute('aria-invalid');if(el.dataset.desc)el.setAttribute('aria-describedby',el.dataset.desc);else el.removeAttribute('aria-describedby');}}
 function showError(el,text){const p=node('p',text,'field-error');p.id=el.id+'-error';el.dataset.desc=el.getAttribute('aria-describedby')||'';el.setAttribute('aria-invalid','true');el.setAttribute('aria-describedby',((el.dataset.desc?el.dataset.desc+' ':'')+p.id));(el.closest('.date-field')||el).after(p);}
-function validateForm(){let first=null;const editorArea=document.getElementById('body-editor');if(editorArea){clearError(editorArea);if(!editorArea.textContent.trim()&&!editorArea.querySelector('img')){showError(editorArea,'필수 입력 항목입니다.');first=editorArea;}}const sd=form.elements.startDate,ed=form.elements.endDate;if(sd&&ed)ed.setCustomValidity(ed.value&&sd.value&&ed.value<sd.value?'range':'');const pd=form.elements.publishedDate;if(pd)pd.setCustomValidity(pd.value&&new RegExp('^'+DATE_PATTERNS.date+'$').test(pd.value)&&!realDate(pd.value)?'date':'');for(const el of form.elements){if(!el.id||el.type==='submit'||el.type==='button')continue;clearError(el);if(!el.validity.valid){showError(el,el.validity.customError?(el.dataset.kind&&el.validationMessage==='date'?'존재하지 않는 날짜입니다. 연·월·일을 확인해 주세요.':'종료일은 시작일과 같거나 이후여야 합니다.'):el.validity.patternMismatch?(el.dataset.kind==='date'?'날짜는 YYYY-MM-DD 형식(연도 4자리, 월·일 2자리 숫자)으로 입력해 주세요.':'연월은 YYYY-MM 형식(연도 4자리, 월 2자리 숫자)으로 입력해 주세요.'):el.validity.valueMissing?'필수 입력 항목입니다.':el.validity.tooLong?el.maxLength+'자 이내로 입력해 주세요.':el.validity.tooShort?el.minLength+'자 이상 입력해 주세요.':'입력 형식을 확인해 주세요.');first??=el;}}if(first){first.focus();message('입력 내용을 확인해 주세요.',true);return false;}return true;}
+function validateForm(){let first=null;const editorArea=document.getElementById('body-editor');if(editorArea){clearError(editorArea);if(!editorArea.textContent.trim()&&!editorArea.querySelector('img')){showError(editorArea,'필수 입력 항목입니다.');first=editorArea;}}const sd=form.elements.startDate,ed=form.elements.endDate;if(sd&&ed)ed.setCustomValidity(ed.value&&sd.value&&ed.value<sd.value?'range':'');const pd=form.elements.publishedDate;if(pd)pd.setCustomValidity(pd.value&&new RegExp('^'+DATE_PATTERNS.date+'$').test(pd.value)&&!realDate(pd.value)?'date':'');for(const el of form.elements){if(!el.id||el.type==='submit'||el.type==='button')continue;clearError(el);if(!el.validity.valid){showError(el,el.id==='adminEmail'&&el.validity.patternMismatch?'영문·숫자 4~30자로 입력해 주세요(-, _, . 사용 가능).':el.validity.customError?(el.dataset.kind&&el.validationMessage==='date'?'존재하지 않는 날짜입니다. 연·월·일을 확인해 주세요.':'종료일은 시작일과 같거나 이후여야 합니다.'):el.validity.patternMismatch?(el.dataset.kind==='date'?'날짜는 YYYY-MM-DD 형식(연도 4자리, 월·일 2자리 숫자)으로 입력해 주세요.':'연월은 YYYY-MM 형식(연도 4자리, 월 2자리 숫자)으로 입력해 주세요.'):el.validity.valueMissing?'필수 입력 항목입니다.':el.validity.tooLong?el.maxLength+'자 이내로 입력해 주세요.':el.validity.tooShort?el.minLength+'자 이상 입력해 주세요.':'입력 형식을 확인해 주세요.');first??=el;}}if(first){first.focus();message('입력 내용을 확인해 주세요.',true);return false;}return true;}
 function field(name,label,type='text',value='',required=true,max){const l=node('label',label);l.htmlFor=name;if(type!=='checkbox'){const mark=node('span',required?' *':' (선택)',required?'req':'opt');if(required)mark.setAttribute('aria-hidden','true');l.append(mark);}let el=node(type==='textarea'?'textarea':type==='select'?'select':'input');el.id=el.name=name;if(!['textarea','select'].includes(type))el.type=type;if(type==='checkbox')el.checked=!!value;else el.value=value??'';el.required=required;if(max)el.maxLength=max;if(type==='checkbox'){const row=node('div',undefined,'check-row');row.append(el,l);form.append(row);return el;}form.append(l,el);return el;}
 // 날짜 입력(YYYY-MM[-DD])
 const DATE_PATTERNS={month:'\\d{4}-(0[1-9]|1[0-2])',date:'\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])'};
@@ -348,20 +350,12 @@ function newsEditor(record){
 }
 function adminEditor(x){
   const self=x?.id===me.uid;
-  const email=field('adminEmail','이메일','email',x?.email,true,200);email.autocomplete='off';
+  const email=field('adminEmail','아이디','text',idOf(x?.email),true,30);email.autocapitalize='off';email.spellcheck=false;if(!x)email.pattern='[A-Za-z0-9][A-Za-z0-9._\\-]{3,29}';email.autocomplete='off';
   if(x){email.readOnly=true;email.required=false;email.previousElementSibling.querySelector('.req,.opt')?.remove();}
   field('adminName','이름','text',x?.name,false,50);
-  if(!x){const pw=field('adminPassword','초기 비밀번호','password','',true,100);pw.minLength=6;pw.autocomplete='new-password';const g=node('p','6자 이상. 추가한 관리자에게 별도로 전달하고, 첫 로그인 후 비밀번호 초기화로 변경하도록 안내해 주세요.','note');g.id='admin-password-guide';pw.setAttribute('aria-describedby',g.id);form.append(g);}
+  if(!x){const pw=field('adminPassword','초기 비밀번호','password','',true,100);pw.minLength=6;pw.autocomplete='new-password';const g=node('p','6자 이상. 추가한 관리자에게 별도로 전달해 주세요.','note');g.id='admin-password-guide';pw.setAttribute('aria-describedby',g.id);form.append(g);}
   const role=field('role','권한','select');options(role,[['general','일반 — 콘텐츠 관리만 가능'],['master','마스터 — 관리자 관리 포함 전체 기능']],x?.role||'general');
   if(self||x?.id===ADMIN_UID){role.disabled=true;form.append(node('p',self?'본인 계정의 권한은 변경할 수 없습니다.':'최초 마스터 계정의 권한은 변경할 수 없습니다.','note'));}
-  if(x){
-    const box=node('div',undefined,'reset-box');box.append(node('h3','비밀번호 초기화'),node('p','이 이메일로 비밀번호 재설정 링크를 보냅니다. 링크에서 새 비밀번호를 정하면 기존 비밀번호는 사용할 수 없습니다.','note'));
-    box.append(actionButton('비밀번호 초기화 메일 보내기','btn-line',async()=>{
-      if(!await askConfirm('비밀번호를 초기화할까요?','"'+x.email+'"(으)로 비밀번호 재설정 메일을 보냅니다.','메일 보내기'))return;
-      try{await sendPasswordResetEmail(auth,x.email);message('비밀번호 재설정 메일을 보냈습니다.');}catch(e){failure(e);}
-    }));
-    form.append(box);
-  }
 }
 // 노출 토글(기본 off)
 function publishField(on){
@@ -410,8 +404,8 @@ async function saveAdmin(previous,values){
   const keepRole=previous&&(previous.id===me.uid||previous.id===ADMIN_UID);
   const role=keepRole?previous.role:values.get('role')==='master'?'master':'general';
   if(previous){await setDoc(doc(db,'admins',previous.id),{email:previous.email,name,role,createdAt:previous.createdAt||now,updatedAt:now});return;}
-  const email=String(values.get('adminEmail')||'').trim().toLowerCase();
-  if(records.some(r=>r.email?.toLowerCase()===email))throw Error('이미 등록된 관리자 이메일입니다.');
+  const email=loginEmail(values.get('adminEmail'));
+  if(records.some(r=>r.email?.toLowerCase()===email))throw Error('이미 등록된 관리자 아이디입니다.');
   const uid=await createAuthUser(email,String(values.get('adminPassword')||''));
   await setDoc(doc(db,'admins',uid),{email,name,role,createdAt:now});
 }
