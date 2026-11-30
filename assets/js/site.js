@@ -1,5 +1,4 @@
-// 신안어의 해상풍력 공개 사이트 화면 동작 (tools/build_site.py가 생성한 페이지 공용)
-// 데이터(Firebase)는 public.js가 그린 뒤 window.siteRefresh()를 불러 목록 연출을 다시 연결한다.
+// 공개 화면 동작(데이터 후 siteRefresh)
 (function(){
 document.documentElement.classList.add('js');
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -18,7 +17,7 @@ const toTop=$('.to-top');
 function onScroll(){header.classList.toggle('is-solid',scrollY>8);toTop.classList.toggle('is-shown',scrollY>innerHeight*.8)}
 toTop.addEventListener('click',()=>{scrollTo({top:0,behavior:reduce.matches?'auto':'smooth'});$('#content').focus({preventScroll:true})});
 
-// 서브페이지 페이드업: 화면 하단 92% 선을 넘은 항목을 차례로 보여 준다
+// 페이드업
 const FU='.intro>*,.visit>*,.o-intro,.facts>div,.panel>.panel-title,.permits>li,.certs>li,.process-head,.tl2-group,.news-list>li,.pager,.article-head,.article .prose>*,.article-foot';
 let fuItems=[];
 function checkFU(){fuItems=fuItems.filter(el=>{if(el.getBoundingClientRect().top<innerHeight*.92){el.classList.add('in');return false}return true})}
@@ -33,7 +32,7 @@ function fadeUp(){
   requestAnimationFrame(()=>requestAnimationFrame(checkFU));
 }
 
-// 메인 카피: 스크롤만큼 글자 채움 → 주요 수치 등장
+// 메인 카피
 const sum=$('.m-summary'),sumChars=sum?[...sum.querySelectorAll('.ch')]:[],reveal=sum&&sum.querySelector('.m-reveal');
 function measure(){if(sum)sum.style.setProperty('--reveal-h',reveal.offsetHeight+'px')}
 function fill(){
@@ -46,7 +45,7 @@ function fill(){
   sum.classList.toggle('is-done',p>=.76);
 }
 
-// 추진경과 타임라인: 화면 55% 선 기준으로 진행선을 내리고 지난 단계를 진하게
+// 추진경과 타임라인
 let tl=null,steps=[];
 function tlBind(){tl=$('.tl2');steps=tl?[...tl.querySelectorAll('.step')]:[]}
 function tlUpdate(){
@@ -57,7 +56,7 @@ function tlUpdate(){
   steps.forEach(s=>{const b=s.getBoundingClientRect();s.classList.toggle('is-on',b.top+b.height*.35<c)});
 }
 
-// 마무리 영역을 고정하고 스크롤 진행에 따라 긴 바다 그라데이션을 이동한다.
+// 마무리 영역
 const stage=$('.m-flow'),cta=stage&&stage.querySelector('.m-cta');
 function ctaFill(){
   if(!stage)return;
@@ -70,7 +69,7 @@ function ctaFill(){
   header.classList.toggle('on-ocean',overOcean);
 }
 
-// 서브 인트로: 미디어 상승(--rise 1→0) → 흰 타이틀 퇴장(--fade 0→1)
+// 서브 인트로
 const si=$('.sub-intro');
 function introUpdate(){
   if(!si)return;

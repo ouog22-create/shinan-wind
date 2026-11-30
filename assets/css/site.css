@@ -32,14 +32,14 @@ h1[tabindex="-1"]:focus{outline:none}
 .gnb-nav a[aria-current=page]{color:var(--primary)}
 .menu-btn{display:none;width:3rem;height:3rem;align-items:center;justify-content:center;border:0;background:transparent;cursor:pointer;border-radius:99rem}
 .menu-btn .i-close,.menu-btn[aria-expanded=true] .i-open{display:none}.menu-btn[aria-expanded=true] .i-close{display:block}
-/* 스크롤하거나 메뉴를 열었을 때 유리 배경을 표시한다. */
+/* 스크롤 시 유리 배경 */
 .gnb.is-solid,.gnb.is-open{-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);background:rgba(255,255,255,.68);box-shadow:inset 0 -1px 0 rgba(255,255,255,.6),0 1px 0 rgba(28,28,30,.08)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.gnb.is-solid,.gnb.is-open{background:var(--white)}}
 .gnb.on-hero:not(.is-solid):not(.is-open){color:var(--white)}
 .gnb.on-hero:not(.is-solid):not(.is-open) .gnb-nav a[aria-current=page]{color:var(--white)}
 .gnb.on-hero:not(.is-solid):not(.is-open) :is(a,button):focus-visible{outline-color:var(--white)}
 .menu-foot{display:none}
-/* 어두운 영역(메인 마지막 CTA·푸터) 위: 어두운 유리 + 흰 글자 */
+/* 어두운 영역 위 */
 .gnb.is-solid.on-dark:not(.is-open){background:rgba(20,18,20,.32);box-shadow:inset 0 -1px 0 rgba(255,255,255,.12);color:var(--white)}
 .gnb.is-solid.on-ocean:not(.is-open){background:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 .gnb.on-dark:not(.is-open) .gnb-nav a[aria-current=page]{color:var(--white)}
@@ -53,7 +53,7 @@ h1[tabindex="-1"]:focus{outline:none}
 .hero-stack{position:absolute;left:var(--gutter);right:var(--gutter);bottom:7%;display:grid;justify-content:center;justify-items:start;gap:1.75rem}
 .hero-desc{font-size:1.375rem;font-weight:600;line-height:1.7;letter-spacing:-.02em}
 .hero-title{font-size:var(--display);font-weight:800;line-height:.9;letter-spacing:-.045em;white-space:nowrap}
-/* 히어로 문구: 글자마다 아래(15px)·흐림(6px)·투명에서 제자리로(0.5s, 글자 간격 30ms / 타이틀 45ms) */
+/* 히어로 글자 등장 */
 .hero-word,.rv-line{display:block}.rv-word{display:inline-block;white-space:nowrap}
 .rv-ch{display:inline-block;animation:rv .5s cubic-bezier(.22,1,.36,1) both;animation-delay:var(--d)}
 .hero-word .rv-ch{animation-duration:.8s}
@@ -107,10 +107,10 @@ h1[tabindex="-1"]:focus{outline:none}
 .sub-top :is(h1,.si-h){display:flex;flex-direction:column;align-items:center;gap:2rem}
 .sub-top .en{font-size:var(--sub-display);font-weight:800;line-height:1;letter-spacing:-.04em;color:var(--primary)}
 .sub-top .ko{font-size:1.5rem;font-weight:700;line-height:1.2;color:var(--primary)}
-/* 서브 대제목: 메인 히어로 문구와 같은 효과(가려진 틀 안에서 아래→위로 상승). 페이지가 보일 때마다 다시 재생된다 */
+/* 서브 대제목 등장 */
 .sub-top .en,.sub-top .ko{display:block;overflow:hidden;padding:0 .08em .18em;margin:0 -.08em -.18em}
 .sub-top :is(.en,.ko)>[aria-hidden]{display:block;white-space:nowrap}.sub-top .en .rv-ch{animation-duration:.8s}
-/* 서브페이지 페이드업: 화면에 들어올 때 아래에서 올라오며 나타난다(같은 줄 항목은 차례로) */
+/* 페이드업 */
 .js .fu{opacity:0;transform:translateY(2.5rem);transition:opacity .9s var(--ease),transform .9s var(--ease);transition-delay:var(--d,0s)}
 .js .fu.in{opacity:1;transform:none}
 .sub-body{display:grid;gap:7rem;padding-bottom:var(--sec)}
@@ -149,11 +149,11 @@ h1[tabindex="-1"]:focus{outline:none}
 .facts dd{margin-top:.5rem;font-size:1.25rem;font-weight:700;letter-spacing:-.02em;line-height:1.4}
 .facts dd small{display:block;font-size:.875rem;font-weight:500;color:var(--muted);letter-spacing:0}
 .panel>.note{margin-top:1.25rem}
-/* 조감도: 기업개요 대표 이미지(.company-visual)와 같은 자리·비율 */
+/* 조감도 */
 .birdseye{margin-bottom:-1rem}
 .birdseye img{width:100%;height:auto;aspect-ratio:21/9;object-fit:cover;object-position:30% 35%;border-radius:var(--panel-r)}
 .birdseye figcaption{padding-top:1rem;font-size:.875rem;color:var(--muted)}
-/* 사업개요 섹션 제목(인허가 진행 현황·인증서): 사업 소개 제목(.o-intro h2)과 같은 h2 크기 */
+/* 사업개요 섹션 제목 */
 .panel>.panel-title{font-size:clamp(1.75rem,3vw,2.5rem);font-weight:700;line-height:1.3;letter-spacing:-.035em;margin-bottom:2.5rem}
 .permits{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:2px solid var(--ink);counter-reset:p}
 .permits li{position:relative;padding:1.75rem 1.25rem 0 0;display:grid;gap:.5rem;align-content:start}
@@ -237,7 +237,7 @@ h1[tabindex="-1"]:focus{outline:none}
 .ft-nav a:hover{color:var(--primary)}
 .ft-info{grid-area:info;display:grid;gap:.5rem;font-size:.9375rem;color:var(--muted)}
 .ft-name{font-weight:700;color:var(--ink)}.ft-copyright{margin-top:.5rem;font-size:.8125rem;letter-spacing:.01em}
-/* 탑 버튼: 첫 화면을 지나면 오른쪽 아래에 나타남 */
+/* 탑 버튼 */
 .to-top{position:fixed;right:max(var(--gutter),env(safe-area-inset-right));bottom:max(1.5rem,env(safe-area-inset-bottom));z-index:40;width:3.5rem;height:3.5rem;border-radius:50%;border:1px solid var(--line);background:var(--white);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 .25rem 1rem rgba(20,18,20,.1);opacity:0;visibility:hidden;transform:translateY(.75rem);transition:opacity .3s,transform .3s var(--ease),visibility 0s .3s,background var(--fast),color var(--fast)}
 .to-top.is-shown{opacity:1;visibility:visible;transform:none;transition:opacity .3s,transform .3s var(--ease),visibility 0s,background var(--fast),color var(--fast)}
 .to-top:hover{background:var(--primary);border-color:var(--primary);color:var(--white)}
@@ -259,7 +259,7 @@ body.modal-open{overflow:hidden}
   .gnb-nav{position:fixed;inset:var(--header-h) 0 auto;flex-direction:column;gap:0;padding:1rem var(--gutter) 2rem;color:var(--ink);border-top:1px solid rgba(28,28,30,.08);box-shadow:0 1rem 2rem rgba(0,0,0,.08);
     background:rgba(255,255,255,.8);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%)}
   .js .gnb-nav:not(.is-open){display:none}
-  /* 메뉴 열림: 헤더의 backdrop-filter는 자손의 블러를 막으므로 끄고, 화면 전체를 덮는 블러 막을 뒤에 깐다 */
+  /* 메뉴 열림 블러 */
   .gnb.is-open{-webkit-backdrop-filter:none;backdrop-filter:none}
   .gnb.is-open::before{content:"";position:fixed;inset:0;z-index:-1;background:rgba(28,28,30,.28);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
   .gnb-nav a{min-height:3.5rem;font-size:1.25rem;border-bottom:1px solid rgba(28,28,30,.08)}
@@ -304,7 +304,7 @@ body.modal-open{overflow:hidden}
 }
 @media (prefers-reduced-motion:reduce){.m-statement .ch.hl{color:var(--primary)}.sub-intro{height:auto}.si-sticky{position:relative;height:auto;overflow:visible}.si-title.sub-top{position:relative;inset:auto;padding:calc(var(--header-h) + 5rem) var(--gutter) 4rem}.si-media{position:relative;height:70svh;transform:none}.si-title.si-light{display:none}.m-cta::before,.m-cta::after{animation:none}.cta-title .ch{color:var(--white)}.js .fu{opacity:1;transform:none}.js .tl2 .step:not(.is-on){opacity:1}.m-summary{height:auto}.m-stage,.m-summary.is-done .m-stage{transform:none}.m-reveal{position:static}.m-sticky{position:static;min-height:0;padding-block:var(--sec)}.m-statement .ch{color:var(--ink)}.m-reveal{opacity:1;transform:none;visibility:visible}*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 
-/* 실제 사이트 전용: 데이터 상태·버튼형 페이지 이동 */
+/* 사이트 전용 */
 .empty{padding:2.5rem 0;color:var(--muted);list-style:none}
 .news-list>.empty{padding:2.5rem .5rem;border-bottom:1px solid var(--line)}
 .pager{align-items:center}

@@ -1,8 +1,8 @@
-import {originalProgress,periodText,compareProgress,withoutOriginalCopies} from './progress.js?v=1acab9aae936';
-import {originalCertificates,formatCertificateDate} from './certificates.js';
-import {renderNewsBody} from './news-body.js?v=2fdadfaca90e';
-// 관리자 저장 데이터를 공개 화면에 반영한다.
-import {db,collection,query,where,limit,getDocs,getDoc,doc,orderBy,startAfter} from './firebase.js';
+import {originalProgress,periodText,compareProgress,withoutOriginalCopies} from './progress.js?v=6f446b473666';
+import {originalCertificates,formatCertificateDate} from './certificates.js?v=41d063087f63';
+import {renderNewsBody} from './news-body.js?v=7c29604f0435';
+// 관리자 데이터 표시
+import {db,collection,query,where,limit,getDocs,getDoc,doc,orderBy,startAfter} from './firebase.js?v=4c3ac63f8740';
 const route=document.body.dataset.page;
 const rows=s=>s.docs.map(d=>({id:d.id,...d.data()}));
 const refresh=()=>window.siteRefresh&&window.siteRefresh();
@@ -13,7 +13,7 @@ function img(url,alt){const i=el('img');i.src=safeUrl(url);i.alt=alt||'';i.loadi
 function ymd(v){const t=v&&v.toDate?v.toDate():null;if(!t)return '';const p=n=>String(n).padStart(2,'0');return `${t.getFullYear()}. ${p(t.getMonth()+1)}. ${p(t.getDate())}`}
 function isoDate(v){const t=v&&v.toDate?v.toDate():null;return t?t.toISOString().slice(0,10):''}
 
-// 주민상생: 뉴스 목록(12건씩)
+// 뉴스 목록
 let cursors=[null],current=0,busy=false;
 async function newsList(){
   const list=document.getElementById('news-list');if(!list||busy)return;busy=true;
@@ -31,7 +31,7 @@ async function newsList(){
 document.getElementById('previous')?.addEventListener('click',()=>{current--;newsList().then(refresh).catch(fail)});
 document.getElementById('next')?.addEventListener('click',()=>{current++;newsList().then(refresh).catch(fail)});
 
-// 주민상생 뉴스 상세
+// 뉴스 상세
 async function newsDetail(){
   const art=document.getElementById('news-detail');if(!art)return;
   const id=new URLSearchParams(location.search).get('id');let snap=null;

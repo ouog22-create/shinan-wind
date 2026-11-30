@@ -1,26 +1,27 @@
-import {originalProgress,progressSettings,periodText,compareProgress,withoutOriginalCopies} from './progress.js?v=1acab9aae936';
-import {originalCertificates,originalSettings,formatCertificateDate} from './certificates.js';
-import {sanitizeNewsHtml,legacyNewsHtml} from './news-body.js?v=2fdadfaca90e';
-import {node,safeImage} from './ui.js';
-import {ADMIN_UID} from './firebase-config.js';
-import {db,auth,storage,collection,getDocs,getDoc,doc,setDoc,addDoc,deleteDoc,Timestamp,onAuthStateChanged,signInWithEmailAndPassword,signOut,setPersistence,browserSessionPersistence,sendPasswordResetEmail,createAuthUser,ref,uploadBytes,getDownloadURL,deleteObject} from './firebase.js';
+import {originalProgress,progressSettings,periodText,compareProgress,withoutOriginalCopies} from './progress.js?v=6f446b473666';
+import {originalCertificates,originalSettings,formatCertificateDate} from './certificates.js?v=41d063087f63';
+import {sanitizeNewsHtml,legacyNewsHtml} from './news-body.js?v=7c29604f0435';
+import {node,safeImage,svgIcon} from './ui.js?v=dce83710ab5f';
+import {ADMIN_UID} from './firebase-config.js?v=ae810fbaca14';
+import {db,collection,getDocs,getDoc,doc,setDoc,addDoc,deleteDoc,Timestamp} from './firebase.js?v=4c3ac63f8740';
+import {auth,storage,onAuthStateChanged,signInWithEmailAndPassword,signOut,setPersistence,browserSessionPersistence,sendPasswordResetEmail,createAuthUser,ref,uploadBytes,getDownloadURL,deleteObject} from './firebase-admin.js?v=75820beff650';
 
 const status=document.getElementById('admin-status'),form=document.getElementById('editor-form'),editorDialog=document.getElementById('editor-dialog');
 const dashboardEl=document.getElementById('dashboard'),toast=document.getElementById('toast');
 const search=document.getElementById('search'),filter=document.getElementById('filter');
 const PAGE=20;
 let tab='news',editing=null,records=[],busy=false,epoch=0,dirty=false,visible=PAGE,toastTimer;
-/** 로그인한 관리자: {uid,email,role:'master'|'general'} */
+// {uid,email,role}
 let me=null;
 const isMaster=()=>me?.role==='master';
 const titles={news:'주민상생 뉴스',certificates:'인증서',progress:'추진경과',admins:'관리자 관리'};
 const newLabels={news:'새로 작성',certificates:'인증서 추가',progress:'항목 추가',admins:'관리자 추가'};
 const roleNames={master:'마스터',general:'일반'};
 
-/* ---------- 알림 ---------- */
+// 알림
 function showToast(text,error){
   clearTimeout(toastTimer);
-  // 모달이 열려 있으면 모달 안에 띄워야 가려지지 않는다.
+  // 모달 위에 표시
   ([...document.querySelectorAll('dialog[open]')].pop()||document.body).append(toast);
   document.getElementById('toast-text').textContent=text;toast.classList.toggle('is-error',error);toast.hidden=false;
   toastTimer=setTimeout(()=>{toast.hidden=true;},error?10000:4000);
@@ -41,20 +42,20 @@ const authErrors={
 };
 function failure(e){console.error(e);message(authErrors[e.code]||(e.code?'작업을 완료하지 못했습니다. 권한과 연결 상태를 확인해 주세요.':e.message),true);}
 
-/* ---------- 로그인 ---------- */
+// 로그인
 document.getElementById('login-form').addEventListener('submit',async e=>{e.preventDefault();const button=e.target.querySelector('button');button.disabled=true;try{await setPersistence(auth,browserSessionPersistence);await signInWithEmailAndPassword(auth,e.target.email.value,e.target.password.value);e.target.password.value='';}catch(err){failure(err);}finally{button.disabled=false;}});
 document.getElementById('logout').addEventListener('click',()=>signOut(auth).catch(failure));
-/* ---------- 30분 미활동 자동 로그아웃 ---------- */
+// 30분 미활동 로그아웃
 const IDLE_LIMIT=30*60*1000;
 let lastActive=Date.now(),logoutNotice='';
 const markActive=()=>{lastActive=Date.now();};
 for(const type of ['pointerdown','keydown','wheel','touchstart','input'])document.addEventListener(type,markActive,{capture:true,passive:true});
 document.addEventListener('mousemove',()=>{if(Date.now()-lastActive>10000)markActive();},{passive:true});
-// 타이머 1개 대신 주기적으로 경과 시간을 확인해 절전·백그라운드 탭에서도 정확히 판단한다.
+// 절전·백그라운드 대비 주기 확인
 function checkIdle(){if(!me||Date.now()-lastActive<IDLE_LIMIT)return;logoutNotice='30분 동안 활동이 없어 자동으로 로그아웃되었습니다.';signOut(auth).catch(failure);}
 setInterval(checkIdle,15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkIdle();});
-/** admins/{uid} 문서로 권한을 확인한다. 최초 마스터 UID는 문서가 없으면 만들어 둔다. */
+// 권한 확인(최초 마스터 자동 등록)
 async function resolveRole(user){
   let snap=null;
   try{snap=await getDoc(doc(db,'admins',user.uid));}catch(e){if(user.uid!==ADMIN_UID)throw e;}
@@ -80,7 +81,7 @@ onAuthStateChanged(auth,async user=>{
   selectTab('news',true);
 });
 
-/* ---------- 메뉴 ---------- */
+// 메뉴
 const menuButtons=[...document.querySelectorAll('#dashboard .tabs [role=tab]')];
 function selectTab(selected,force=false){
   if(selected==='admins'&&!isMaster())return;
@@ -100,7 +101,7 @@ for(const button of menuButtons){
 document.getElementById('new-record').addEventListener('click',()=>openEditor(null));
 search.addEventListener('input',()=>{visible=PAGE;render();});filter.addEventListener('change',()=>{visible=PAGE;render();});
 
-/* ---------- 목록 ---------- */
+// 목록
 async function refresh(){
   const token=++epoch,selected=tab;
   if(selected==='admins'&&!isMaster())return;
@@ -126,7 +127,7 @@ const dateText=t=>t?.toDate?.().toLocaleDateString('ko-KR')||'';
 function badge(text,cls){return node('span',text,'badge '+cls);}
 const rowKey=x=>x.originalKey||x.id;
 const settingsRef=()=>tab==='progress'?progressSettings():originalSettings();
-/** 목록 안 토글(스위치). onToggle(다음값)이 true를 돌려주면 저장 성공으로 보고 포커스를 되돌린다. */
+// 목록 토글
 function switchEl({checked,on,off,label,kind,key,cls='',onToggle}){
   const b=node('button',undefined,'switch '+cls);b.type='button';b.setAttribute('role','switch');b.setAttribute('aria-checked',String(checked));b.setAttribute('aria-label',label);b.dataset.toggle=kind;b.dataset.row=key;
   b.append(node('span',undefined,'track'),node('span',checked?on:off,'switch-text'));
@@ -148,7 +149,7 @@ function typeChip(x){
   });
   return b;
 }
-/** 탭별 표 열 정의: [머리글, 셀 내용(x,i,전체), 클래스] */
+// 열: [머리글, 셀, 클래스]
 const columns={
   news:[['번호',(x,i,all)=>String(all.length-i),'col-num'],['제목',x=>x.title,'col-title'],['게시일',x=>dateText(x.publishedAt),'col-date'],['노출',publishToggle,'col-state']],
   certificates:[['순서',x=>String(x.order??''),'col-num'],['인증서명',x=>x.title,'col-title'],['인증 연월',x=>formatCertificateDate(x.certifiedAt)||'날짜 미입력','col-date'],['노출',publishToggle,'col-state']],
@@ -159,7 +160,7 @@ function actionButton(text,cls,handler){const b=node('button',text,'btn btn-sm '
 function rowActions(x){
   return [actionButton('수정','btn-line',()=>openEditor(x))];
 }
-/** 삭제: 확인 후 삭제하고 성공 여부를 돌려준다. 수정 팝업 안의 삭제 버튼에서 호출한다. */
+// 삭제
 async function deleteRecord(x){
   if(tab==='admins'){
     if(!await askConfirm('관리자를 삭제할까요?','"'+x.email+'" 계정의 관리자 권한이 즉시 해제되며 되돌릴 수 없습니다.','삭제',true))return false;
@@ -190,8 +191,8 @@ function render(){
   if(shown.length>visible){const more=node('button','더 보기 ('+(shown.length-visible)+'건 남음)','btn btn-line more');more.type='button';more.addEventListener('click',()=>{visible+=PAGE;render();});list.append(more);}
 }
 
-/* ---------- 추가·수정 팝업 ---------- */
-/** 저장하지 않은 본문 이미지 업로드를 지운다. */
+// 편집 팝업
+// 미저장 업로드 정리
 function discardUploads(){const urls=pendingUploads;pendingUploads=[];if(urls.length)removeImages(urls);}
 async function openEditor(x){
   if(editorDialog.open&&!await discardOk())return;
@@ -213,10 +214,7 @@ function clearError(el){if(!el||!el.id)return;document.getElementById(el.id+'-er
 function showError(el,text){const p=node('p',text,'field-error');p.id=el.id+'-error';el.dataset.desc=el.getAttribute('aria-describedby')||'';el.setAttribute('aria-invalid','true');el.setAttribute('aria-describedby',((el.dataset.desc?el.dataset.desc+' ':'')+p.id));(el.closest('.date-field')||el).after(p);}
 function validateForm(){let first=null;const editorArea=document.getElementById('body-editor');if(editorArea){clearError(editorArea);if(!editorArea.textContent.trim()&&!editorArea.querySelector('img')){showError(editorArea,'필수 입력 항목입니다.');first=editorArea;}}const sd=form.elements.startDate,ed=form.elements.endDate;if(sd&&ed)ed.setCustomValidity(ed.value&&sd.value&&ed.value<sd.value?'range':'');const pd=form.elements.publishedDate;if(pd)pd.setCustomValidity(pd.value&&new RegExp('^'+DATE_PATTERNS.date+'$').test(pd.value)&&!realDate(pd.value)?'date':'');for(const el of form.elements){if(!el.id||el.type==='submit'||el.type==='button')continue;clearError(el);if(!el.validity.valid){showError(el,el.validity.customError?(el.dataset.kind&&el.validationMessage==='date'?'존재하지 않는 날짜입니다. 연·월·일을 확인해 주세요.':'종료일은 시작일과 같거나 이후여야 합니다.'):el.validity.patternMismatch?(el.dataset.kind==='date'?'날짜는 YYYY-MM-DD 형식(연도 4자리, 월·일 2자리 숫자)으로 입력해 주세요.':'연월은 YYYY-MM 형식(연도 4자리, 월 2자리 숫자)으로 입력해 주세요.'):el.validity.valueMissing?'필수 입력 항목입니다.':el.validity.tooLong?el.maxLength+'자 이내로 입력해 주세요.':el.validity.tooShort?el.minLength+'자 이상 입력해 주세요.':'입력 형식을 확인해 주세요.');first??=el;}}if(first){first.focus();message('입력 내용을 확인해 주세요.',true);return false;}return true;}
 function field(name,label,type='text',value='',required=true,max){const l=node('label',label);l.htmlFor=name;if(type!=='checkbox'){const mark=node('span',required?' *':' (선택)',required?'req':'opt');if(required)mark.setAttribute('aria-hidden','true');l.append(mark);}let el=node(type==='textarea'?'textarea':type==='select'?'select':'input');el.id=el.name=name;if(!['textarea','select'].includes(type))el.type=type;if(type==='checkbox')el.checked=!!value;else el.value=value??'';el.required=required;if(max)el.maxLength=max;if(type==='checkbox'){const row=node('div',undefined,'check-row');row.append(el,l);form.append(row);return el;}form.append(l,el);return el;}
-/* ---------- 날짜 입력 규칙 ----------
- * 연도는 숫자 4자리, 월·일은 숫자 2자리만 입력된다(YYYY-MM / YYYY-MM-DD).
- * 숫자 외 문자는 지워지고, 연도 5자리 이상은 입력되지 않으며, 월·일 한 자리는 0을 붙여 맞춘다.
- * 달력 버튼은 브라우저 날짜 선택기를 열어 선택한 값을 같은 형식으로 채운다. */
+// 날짜 입력(YYYY-MM[-DD])
 const DATE_PATTERNS={month:'\\d{4}-(0[1-9]|1[0-2])',date:'\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])'};
 function maskDate(raw,kind){
   const d=String(raw).replace(/\D/g,'').slice(0,kind==='month'?6:8);
@@ -248,38 +246,16 @@ function dateField(name,label,kind,value='',required=true){
   wrap.append(input,open,picker);form.append(l,wrap);return input;
 }
 function options(select,list,value){for(const [v,t] of list){const op=node('option',t);op.value=v;select.append(op);}select.value=value;}
-/* 툴바 아이콘(Lucide, ISC 라이선스). 고정 문자열만 쓴다. */
-const ICONS={
-  heading:'<path d="M6 12h12"/><path d="M6 20V4"/><path d="M18 20V4"/>',
-  bold:'<path d="M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8"/>',
-  italic:'<line x1="19" x2="10" y1="4" y2="4"/><line x1="14" x2="5" y1="20" y2="20"/><line x1="15" x2="9" y1="4" y2="20"/>',
-  underline:'<path d="M6 4v6a6 6 0 0 0 12 0V4"/><line x1="4" x2="20" y1="20" y2="20"/>',
-  insertUnorderedList:'<path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/>',
-  insertOrderedList:'<path d="M10 12h11"/><path d="M10 18h11"/><path d="M10 6h11"/><path d="M4 10h2"/><path d="M4 6h1v4"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/>',
-  quote:'<path d="M17 6H3"/><path d="M21 12H8"/><path d="M21 18H8"/><path d="M3 12v6"/>',
-  link:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
-  unlink:'<path d="m18.84 12.25 1.72-1.71h-.02a5.004 5.004 0 0 0-.12-7.07 5.006 5.006 0 0 0-6.95 0l-1.72 1.71"/><path d="m5.17 11.75-1.71 1.71a5.004 5.004 0 0 0 .12 7.07 5.006 5.006 0 0 0 6.95 0l1.71-1.71"/><line x1="8" x2="8" y1="2" y2="5"/><line x1="2" x2="5" y1="8" y2="8"/><line x1="16" x2="16" y1="19" y2="22"/><line x1="19" x2="22" y1="16" y2="16"/>',
-  image:'<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
-  removeFormat:'<path d="M4 7V4h16v3"/><path d="M5 20h6"/><path d="M13 4 8 20"/><path d="m15 15 5 5"/><path d="m20 15-5 5"/>',
-  undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
-  redo:'<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/>',
-  maximize:'<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/>',
-  minimize:'<polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" x2="21" y1="10" y2="3"/><line x1="3" x2="10" y1="21" y2="14"/>',
-  spinner:'<path d="M21 12a9 9 0 1 1-6.219-8.56"/>'
-};
-function svgIcon(name){const t=document.createElement('template');t.innerHTML='<svg class="ico" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+ICONS[name]+'</svg>';return t.content.firstChild;}
-/* ---------- 팝업 크게 보기(확대/축소). 선택은 이 브라우저에 기억한다. ---------- */
+// 팝업 확대/축소
 const sizeButton=document.getElementById('editor-size');
 function setWide(on){editorDialog.classList.toggle('is-wide',on);sizeButton.setAttribute('aria-pressed',String(on));const t=on?'원래 크기로':'크게 보기';sizeButton.setAttribute('aria-label',t);sizeButton.title=t;sizeButton.replaceChildren(svgIcon(on?'minimize':'maximize'));try{localStorage.setItem('adminEditorWide',on?'1':'0');}catch{}}
 let wideSaved=false;try{wideSaved=localStorage.getItem('adminEditorWide')==='1';}catch{}
 setWide(wideSaved);
 sizeButton.addEventListener('click',()=>setWide(!editorDialog.classList.contains('is-wide')));
-/* ---------- 뉴스 본문 에디터 ----------
- * contenteditable + 서식 버튼. 저장 시 HTML(bodyFormat 'html')로 정리해 저장한다.
- * 본문 이미지는 WebP로 변환해 Storage news/ 폴더에 올리고, 저장하지 않고 닫으면 지운다. */
+// 뉴스 본문 에디터
 let pendingUploads=[];
 const STORAGE_HOST='firebasestorage.googleapis.com';
-/** 본문 HTML에서 이 사이트 Storage에 올린 이미지 주소만 뽑는다. */
+// Storage 업로드 이미지
 const normUrl=u=>{try{return new URL(u).href;}catch{return '';}};
 const ownImage=u=>{try{const x=new URL(u);return x.hostname===STORAGE_HOST&&x.pathname.includes('/o/news%2F');}catch{return false;}};
 function storedImages(html){const box=new DOMParser().parseFromString(String(html||''),'text/html');return [...box.images].map(i=>normUrl(i.getAttribute('src')||'')).filter(ownImage);}
@@ -290,7 +266,7 @@ function newsEditor(record){
   const box=node('div',undefined,'rte');
   const toolbar=node('div',undefined,'rte-tools');toolbar.setAttribute('role','toolbar');toolbar.setAttribute('aria-label','본문 서식');toolbar.setAttribute('aria-controls','body-editor');
   const area=node('div',undefined,'rte-area');area.id='body-editor';area.contentEditable='true';area.setAttribute('role','textbox');area.setAttribute('aria-multiline','true');area.setAttribute('aria-labelledby','body-label');area.setAttribute('aria-required','true');area.dataset.placeholder='내용을 입력해 주세요.';
-  // 기존 글은 형식에 맞춰 HTML로 바꿔 불러온다. 예전 대표 이미지는 본문 맨 앞으로 옮긴다.
+  // 옛 형식·대표 이미지 변환
   let html=record?(record.bodyFormat==='html'?sanitizeNewsHtml(record.body):legacyNewsHtml(record.body,record.bodyFormat||'plain')):'';
   if(record?.imageUrl&&safeImage(record.imageUrl)&&!storedImages(html).includes(normUrl(record.imageUrl))){const p=document.createElement('p'),im=document.createElement('img');im.src=safeImage(record.imageUrl);im.alt=record.imageAlt||'';p.append(im);html=p.outerHTML+html;}
   area.innerHTML=sanitizeNewsHtml(html)||'<p><br></p>';
@@ -317,15 +293,15 @@ function newsEditor(record){
   const stateful={bold:1,italic:1,underline:1,insertUnorderedList:1,insertOrderedList:1};
   const buttons=[];
   for(const [text,cmd,run,key] of tools){
-    const b=node('button',undefined,'rte-btn');b.type='button';b.dataset.cmd=cmd;b.tabIndex=buttons.length?-1:0;b.setAttribute('aria-label',text);b.title=key?text+' ('+key+')':text;b.append(svgIcon(ICONS[cmd]?cmd:'heading'));
+    const b=node('button',undefined,'rte-btn');b.type='button';b.dataset.cmd=cmd;b.tabIndex=buttons.length?-1:0;b.setAttribute('aria-label',text);b.title=key?text+' ('+key+')':text;b.append(svgIcon(cmd));
     if(stateful[cmd]||cmd==='heading'||cmd==='quote')b.setAttribute('aria-pressed','false');
-    // 버튼을 눌러도 본문 선택 영역이 풀리지 않게 한다.
+    // 선택 유지
     b.addEventListener('mousedown',e=>e.preventDefault());
     b.addEventListener('click',run);
     if(['insertUnorderedList','link','image','undo'].includes(cmd))toolbar.append(node('span',undefined,'rte-sep'));
     toolbar.append(b);buttons.push(b);
   }
-  // 툴바는 방향키로 이동(탭 한 번으로 본문까지 이동 가능).
+  // 방향키 이동
   toolbar.addEventListener('keydown',e=>{const i=buttons.indexOf(document.activeElement),n={ArrowRight:i+1,ArrowLeft:i-1,Home:0,End:buttons.length-1}[e.key];if(i<0||n===undefined)return;e.preventDefault();buttons[i].tabIndex=-1;const t=buttons[(n+buttons.length)%buttons.length];t.tabIndex=0;t.focus();});
   function updateState(){
     if(!form.contains(area)){document.removeEventListener('selectionchange',updateState);return;}
@@ -339,7 +315,7 @@ function newsEditor(record){
     const mod=e.ctrlKey||e.metaKey;if(!mod)return;const k=e.key.toLowerCase();
     if(k==='b'||k==='i'||k==='u'){e.preventDefault();exec({b:'bold',i:'italic',u:'underline'}[k]);}
   });
-  // 붙여넣기: 다른 문서의 글꼴·색·표 등은 걷어내고 허용된 서식만 남긴다. 클립보드 이미지는 업로드한다.
+  // 붙여넣기 정리
   area.addEventListener('paste',e=>{
     const data=e.clipboardData;if(!data)return;
     const image=[...data.files].find(f=>f.type.startsWith('image/'));
@@ -387,7 +363,7 @@ function adminEditor(x){
     form.append(box);
   }
 }
-/** 팝업 공통: 공개 사이트 노출 토글(목록 스위치와 같은 모양). 새 항목은 꺼진 상태로 시작한다. */
+// 노출 토글(기본 off)
 function publishField(on){
   const row=node('div',undefined,'switch-row');
   const l=node('span','공개 사이트에 게시','switch-label');l.id='published-label';
@@ -412,8 +388,7 @@ function edit(x){
   form.append(actions);render();
 }
 export async function convertImage(file){if(file.size>20*1024*1024)throw Error('20MB 이하의 이미지를 선택해 주세요.');if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('JPG, PNG, WebP만 업로드할 수 있습니다.');const bitmap=await createImageBitmap(file);const ratio=Math.min(1,1600/Math.max(bitmap.width,bitmap.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*ratio));canvas.height=Math.max(1,Math.round(bitmap.height*ratio));canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();for(const q of [.86,.76,.64,.5,.35]){const blob=await new Promise(r=>canvas.toBlob(r,'image/webp',q));if(!blob||blob.type!=='image/webp')throw Error('이 브라우저에서는 WebP 변환을 지원하지 않습니다.');if(blob.size<1024*1024)return blob;}throw Error('변환 후 1MB 미만이 되지 않았습니다. 더 작은 이미지를 선택해 주세요.');}
-/** 게시일(YYYY-MM-DD) → 게시 시점. 시각 입력은 없다.
- * 게시일을 바꾸지 않았으면 기존 시점을 그대로 두고, 바꿨거나 새 글이면 그 날짜에 지금 시각을 붙여 같은 날 글끼리 작성 순서가 유지되게 한다. */
+// 게시일 → 게시 시점
 function publishedAtFor(date,previous){
   const old=previous?.toDate?.();
   const ymd=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
@@ -421,7 +396,7 @@ function publishedAtFor(date,previous){
   const [y,m,d]=date.split('-').map(Number),now=new Date();
   return Timestamp.fromDate(new Date(y,m-1,d,now.getHours(),now.getMinutes(),now.getSeconds()));
 }
-/** 저장 작업 실행. 성공하면 true. */
+// 저장
 async function mutate(action,done='저장했습니다. 공개 사이트에 반영됩니다.'){
   if(busy)return false;busy=true;
   const buttons=[...document.querySelectorAll('#dashboard button,#editor-dialog button')];buttons.forEach(b=>b.disabled=true);
